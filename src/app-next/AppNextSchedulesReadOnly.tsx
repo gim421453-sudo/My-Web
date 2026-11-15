@@ -678,7 +678,7 @@ export function AppNextSchedulesReadOnly({
         <RequireWorkspaceRole allowedRoles={APP_NEXT_SCHEDULE_WRITE_ROLES} allowSystemOwnerBypass
           requireWorkspace previewMode useExistingAuthProvider defaultNewAuth
           currentRoute={currentRoute} requestedRoute={requestedRoute} menuVisible>
-          <AppNextScheduleCrud key={`${session.uid}:${session.currentWorkspaceId}`}
+          <AppNextScheduleCrud key={sessionKey}
             workspaceId={session.currentWorkspaceId} records={managementRecords} loading={loading}
             onServerConfirmed={() => loadSchedules(true)} />
         </RequireWorkspaceRole>

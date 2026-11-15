@@ -83,6 +83,9 @@ test("세트 날짜와 lifecycle을 안전하게 판정한다", () => {
   assert.equal(utils.validateTimetableSetDraft(draft), null);
   assert.equal(utils.validateTimetableSetDraft({ ...draft, endDate: "2026-08-01" }), "date-range-invalid");
   assert.equal(utils.validateTimetableSetDraft({ ...draft, startDate: "2026-02-30" }), "date-range-invalid");
+  assert.equal(utils.validateTimetableSetDraft({ ...draft, startDate: "2026-99-99" }), "date-range-invalid");
+  assert.equal(utils.timetableLifecycle({ endDate: "2026-99-99" }), "active");
+  assert.equal(utils.timetableLifecycle({ endDate: "2026-99-99", status: "archived" }), "archived");
   assert.equal(utils.timetableLifecycle({ status: "archived" }), "archived");
   assert.equal(utils.timetableLifecycle({ startDate: "2026-12-01" }, new Date("2026-11-12T00:00:00Z")), "scheduled");
   assert.equal(utils.timetableLifecycle({ endDate: "2026-11-11" }, new Date("2026-11-12T00:00:00Z")), "ended");

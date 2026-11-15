@@ -1,4 +1,4 @@
-import { collection, doc, setDoc, updateDoc, deleteDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
+import { doc, runTransaction, updateDoc, deleteDoc, getDocFromServer, serverTimestamp } from "firebase/firestore";
 import { getFirebaseDb } from "../services/firebaseProvider";
 import type { AppSession, AuthPhase } from "../auth/authTypes";
 import { appNextScheduleWritePolicy, cleanAppNextScheduleDraft, scheduleManagementRecord, scheduleMatchesWorkspace, scheduleWriteConfirmed, validateAppNextScheduleDraft, type AppNextScheduleDraft } from "./appNextScheduleCrudUtils";
@@ -37,16 +37,31 @@ async function existingReference(input: ScheduleWriteContext & { scheduleId: str
   return ref;
 }
 
-export async function createAppNextSchedule(input: ScheduleWriteContext & AppNextScheduleDraft) {
+export async function createAppNextSchedule(input: ScheduleWriteContext & AppNextScheduleDraft & { operationId: string }) {
   assertAllowed(input, "canCreate");
   const draft = validatedDraft(input);
-  const ref = doc(collection(getFirebaseDb(), "workspaces", input.workspaceId, "schedules"));
-  await setDoc(ref, {
-    ...draft, id: ref.id, workspaceId: input.workspaceId, workspace_id: input.workspaceId,
-    createdByUid: input.session!.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  if (!/^[a-f0-9]{32}$/.test(input.operationId)) fail("invalid-argument");
+  const db = getFirebaseDb();
+  const ref = doc(db, "workspaces", input.workspaceId, "schedules", input.operationId);
+  const matches = (data: Record<string, unknown> | undefined) => Boolean(data
+    && data.id === ref.id && data.workspaceId === input.workspaceId && data.workspace_id === input.workspaceId
+    && data.createdByUid === input.session!.uid && scheduleWriteConfirmed(data, input.workspaceId, draft));
+  await runTransaction(db, async (tx) => {
+    const existing = await tx.get(ref);
+    if (existing.exists()) {
+      if (!matches(existing.data())) fail("app-next-create-conflict");
+      return;
+    }
+    tx.set(ref, { ...draft, id: ref.id, workspaceId: input.workspaceId, workspace_id: input.workspaceId,
+      createdByUid: input.session!.uid, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  }).catch((cause: unknown) => {
+    if (String((cause as { code?: unknown })?.code ?? "").replace(/^firestore\//, "") === "permission-denied") {
+      throw Object.assign(new Error("Create was rejected by the server."), { code: "permission-denied", definiteCreateRejection: true });
+    }
+    throw cause;
   });
   const confirmed = await getDocFromServer(ref);
-  if (!confirmed.exists() || confirmed.metadata.hasPendingWrites || !scheduleWriteConfirmed(confirmed.data(), input.workspaceId, draft)) fail("app-next-write-unconfirmed");
+  if (!confirmed.exists() || confirmed.metadata.fromCache || confirmed.metadata.hasPendingWrites || !matches(confirmed.data())) fail("app-next-write-unconfirmed");
   return { id: ref.id };
 }
 

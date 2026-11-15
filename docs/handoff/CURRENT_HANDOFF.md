@@ -1,3 +1,26 @@
+## 2026-11-15 공지·일정 중복 생성 수정 및 검증
+
+- 작업 브랜치 `codex/feat-app-next-parity-hardening` 기준 `c6f60501f3e0effb9f43cec5f243730a0c9de765`. main 기준 `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`. 이전 인계와 미커밋 문서·viewport 검사는 보존했다.
+- 공지·일정 생성은 계정·workspace별 보류 ID와 payload SHA-256을 브라우저에 저장하고 같은 ID의 transaction create-if-absent 및 서버 확인을 수행한다. 본문과 토큰은 저장하지 않는다. 동일 문서의 소유자·범위·입력이 다르면 덮어쓰지 않는다. 중복 탭 요청은 Web Locks로 차단한다. 저장 결과가 불명확할 때는 ID를 유지하고 같은 입력으로 확인한다. 서버가 transaction 권한을 명백히 거부하면 보류를 해제한다.
+- 최신 PC 검사: npm test 및 typecheck, demo main/admin 기본 build lifecycle, release gate 33/33, manifest·사전 배포 각 18/18, Functions 단위 559/559 및 demo 통합 11개, active Rules 171/171, configured/candidate Rules 39/39, transaction Rules 4/4, Browser 35/35, 신규 결정적 생성 회귀 21/21, 시간표 관리 6/6 통과. 빌드 전 설정·산출물을 보존하고 설정 해시를 복원 확인했다. Browser 초기 재실행에서 legacy 탐색 또는 로그인 초기화 시간 초과가 각 1회 있었으며 이후 전체 검사 35/35 통과했다. 원인은 확정하지 않았다.
+- 확인된 범위: 확인 조회 실패 3회 후 같은 ID 단일 문서, 다른 신규 ID의 별도 문서, 충돌 덮어쓰기 차단, 동시 요청, 늦은 완료, 실제 demo 브라우저 새로고침 복구 및 연속 클릭. workspace·로그아웃·역할 전환의 늦은 완료는 제어된 helper 테스트이며 모든 실제 UI·네트워크 타이밍을 검증한 것은 아니다.
+- 제한: Web Locks 또는 브라우저 저장소를 사용할 수 없으면 생성이 차단된다. 저장소 삭제·다른 기기에서 동일 요청 ID가 사라지는 경우는 서버 측 멱등성 보장이 없다. 새로고침 후 원문은 다시 입력해야 한다. 전체 legacy schema 조합, 실제 기기·스크린리더·다른 브라우저·실물 프린터 및 저장 중 실제 단절은 추가 검증이 필요하다. 구형 시간표의 잘못된 날짜 예외는 수정했으며 `period-delete-blocked`와 IAM HOLD를 유지한다.
+- 상세 감사·수동 QA 및 로그 위치는 `docs/app-next-async-compatibility-review.md`, `tmp/pc-parity-validation-1d27abe9`를 참조한다. 운영 Firebase 접근·배포·Rules/Functions/패키지 변경은 없다. 최종 커밋·원격 상태는 Git refs로 확인한다.
+## 2026-11-15 공지·일정 생성 안정화 진행 중
+
+- 기존 `c6f6050` 작업 브랜치에서 미커밋 문서와 테스트를 보존하며 수정 중이다. commit/push와 main 통합은 아직 하지 않았다.
+- 공지·일정 생성에 명시적 요청 ID와 create-if-absent transaction을 적용했다. 동일 ID 문서가 이미 있으면 사용자·workspace·내용을 확인하고 덮어쓰지 않는다. 브라우저 보류 상태는 계정·workspace별 ID와 SHA-256 digest만 저장하며, 불확실한 결과는 같은 입력으로 복구한다. Web Locks 또는 브라우저 저장소가 없으면 등록을 차단한다.
+- 실제 demo Rules의 동일 ID 경합·viewer/다른 workspace 거부 4/4, 실제 서비스의 3회 확인 실패 및 동일 ID 재시도 등 결정적 검사 7/7, 실제 서비스 demo Browser 멱등성 1/1 통과. Browser의 모듈 재로딩을 흉내 낸 보류 정보 보존 검증과 실제 브라우저 새로고침 검증은 구분해야 한다.
+- 이전 전체 Browser 33/33 통과 후 새 멱등성 검사를 추가했으며 34개 전체 회귀 진행 중이다. 기본 build, Functions, 최종 Rules 및 전체 비동기·legacy 매트릭스는 이번 단계의 최신 결과를 별도 확인하기 전까지 미완료다. 데이터 복구 원문은 브라우저에 저장하지 않으므로 새로고침 후 사용자가 같은 입력을 다시 제공해야 한다.
+- 안전성 한계: 브라우저 저장소 삭제·다른 기기에서의 동일 작업 식별 및 모든 UI 계정 전환 경합은 아직 검증되지 않았다. 실제 스마트폰·스크린리더·실물 인쇄는 수동 QA가 필요하다. 완료 전 commit/push하지 않는다.
+## 2026-11-14 비동기 안정성 재검증: 통합 보류
+
+- 브랜치 `codex/feat-app-next-parity-hardening` 시작 HEAD `c6f60501f3e0effb9f43cec5f243730a0c9de765`, 기준 main `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`. main과 운영 환경은 변경하지 않았다.
+- 제어된 가짜 Firestore와 실제 서비스 코드로 일정·공지 생성 후 서버 확인 실패 및 재시도 시 새 ID로 중복 문서가 생성됨을 각각 재현했다. 일정의 서버 쓰기 거부 시 미생성도 확인했다. main 통합 차단 결함이다. 시간표 세트의 불확실 결과도 별도 검증이 필요하다.
+- 안전한 후속 조치: 안정적인 생성 요청 ID, 요청 상태와 사용자·workspace 결합, 서버 확인, 다중 탭·재시작·지연 쓰기 경쟁을 함께 설계하고 덮어쓰기 없이 결정적으로 검증한다. Rules의 서버 권한을 대체하거나 운영 데이터 migration을 수행하지 않는다. 이번 재현만으로 보안이나 중복 방지가 해결됐다고 주장하지 않는다.
+- 공지·시간표의 320/375/390/768/1024/1280 viewport 검사는 demo Emulator에서 통과했다. 루트 테스트·typecheck도 통과했다. 전체 Browser 33/33, active Rules 171/171, configured/candidate 39/39, release gate 33/33 및 manifest·사전 배포 gate 각 18/18 통과. 기본 build와 Functions 검사는 이번 단계 NOT RUN이다. 나머지 새 async 시나리오, mixed 전체 조합, 실기기·실물 인쇄는 미검증이다.
+- 기존 감사 자료의 패키지별 advisory·버전·수정 제안, 수동 QA 및 진단 증거 위치는 `docs/app-next-async-compatibility-review.md`에 기록했다. P1은 운영 의존성 후보이며 실제 도달 가능성은 미확인이다.
+- 검증이 끝나지 않아 이번 변경은 커밋·푸시하지 않았다. 작업 브랜치의 기존 추적되지 않은 진단 증거와 미커밋 문서/테스트 변경을 보존하고 재개 시 먼저 검토한다.
 ## 2026-11-14 PC 인수: App Next parity 안정화
 
 - 작업 브랜치 `codex/feat-app-next-parity-hardening`, Cloud 인수 HEAD `21d2e9867ddbf1f35e99ce821e7422f484bd3056`, 기준 main `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`. 최종 커밋 및 원격 상태는 Git refs로 확인한다. main 병합·운영 배포는 승인 범위 밖이다.

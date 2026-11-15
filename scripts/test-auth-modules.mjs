@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -221,6 +222,10 @@ const ownerLegacyFixture = makeLegacySession({
 });
 
 const tests = [
+  ["app-next create idempotency regression suite", () => {
+    const result = spawnSync(process.execPath, ["--test", path.resolve(projectRoot, "scripts/test-app-next-create-idempotency.mjs")], { cwd: projectRoot, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr || result.stdout || String(result.error || "idempotency suite failed"));
+  }],
   ...scheduleCrudTests(loadTsModule, projectRoot),
   ...timetableRowCrudTests(loadTsModule, projectRoot),
   ["status active creates active status", () => {
@@ -6097,14 +6102,16 @@ const tests = [
   }],
   ["app-next notice CRUD service scopes paths and verifies server state after each write", () => {
     const source = readFileSync(path.resolve(projectRoot, "src/app-next/appNextWorkspaceNoticeCrudService.ts"), "utf8");
-    assert.match(source, /collection\(getFirebaseDb\(\), "workspaces", input\.workspaceId, "notices"\)/);
+    assert.match(source, /doc\(db, "workspaces", input\.workspaceId, "notices", input\.operationId\)/);
     assert.match(source, /appNextManaged: true/);
     assert.match(source, /getDocFromServer\(ref\)/);
     assert.match(source, /await updateDoc\(ref/);
     assert.match(source, /await deleteDoc\(ref\)/);
     assert.match(source, /assertConfirmedNotice/);
     assert.equal(source.includes("writeBatch"), false);
-    assert.equal(source.includes("runTransaction"), false);
+    assert.match(source, /runTransaction\(db/);
+    assert.match(source, /if \(existing\.exists\(\)\)/);
+    assert.match(source, /assertConfirmedNotice\(true, existing\.data\(\)/);
   }],
   ["app-next workspace notices has no read receipt or sign out actions", () => {
     const source = readFileSync(path.resolve(projectRoot, "src/app-next/AppNextWorkspaceNotices.tsx"), "utf8");

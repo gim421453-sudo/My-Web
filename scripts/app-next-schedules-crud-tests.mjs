@@ -7,7 +7,7 @@ import ts from "typescript";
 export function scheduleCrudTests(loadTsModule, root) {
   const utils = loadTsModule("src/app-next/appNextScheduleCrudUtils.ts");
   const context = (role = "manager") => ({
-    phase: "authenticated", workspaceId: "workspace-a",
+    phase: "authenticated", workspaceId: "workspace-a", operationId: "a".repeat(32),
     session: { uid: "user-a", status: "active", currentWorkspaceId: "workspace-a", currentWorkspaceRole: role,
       globalRole: role === "system_owner" ? "system_owner" : "user", isSystemOwner: role === "system_owner" },
   });
@@ -23,7 +23,10 @@ export function scheduleCrudTests(loadTsModule, root) {
       collection: (...parts) => parts.slice(1).join("/"),
       doc: (...parts) => ({ id: parts.length === 1 ? "generated-id" : parts.at(-1), path: parts.length === 1 ? `${parts[0]}/generated-id` : parts.slice(1).join("/") }),
       serverTimestamp: () => "server-timestamp",
-      setDoc: async (ref, value) => { calls.push(["create", ref.path]); data = value; },
+      runTransaction: async (_db, operation) => operation({
+        get: async () => ({ exists: () => data !== undefined, data: () => data }),
+        set: (ref, value) => { calls.push(["create", ref.path]); data = value; },
+      }),
       updateDoc: async (ref, value) => { calls.push(["update", ref.path]); data = { ...data, ...value }; },
       deleteDoc: async (ref) => { calls.push(["delete", ref.path]); if (!deleteRetainsDocument) data = undefined; },
       getDocFromServer: async () => {
@@ -85,7 +88,7 @@ export function scheduleCrudTests(loadTsModule, root) {
       await h.service.deleteAppNextSchedule({ ...context(), scheduleId: created.id });
       assert.equal(h.reads(), 5);
       assert.equal(h.data(), undefined);
-      assert.deepEqual(h.calls, ["create", "update", "delete"].map((action) => [action, "workspaces/workspace-a/schedules/generated-id"]));
+      assert.deepEqual(h.calls, ["create", "update", "delete"].map((action) => [action, `workspaces/workspace-a/schedules/${"a".repeat(32)}`]));
     }],
     ["schedule service fails closed before SDK calls and classifies confirmation failures", async () => {
       const h = serviceHarness();
@@ -95,10 +98,10 @@ export function scheduleCrudTests(loadTsModule, root) {
       assert.equal(h.calls.length, 0); assert.equal(h.reads(), 0);
       const mismatched = serviceHarness({ mismatch: true });
       await assert.rejects(mismatched.service.createAppNextSchedule({ ...context(), ...draft }), { code: "app-next-write-unconfirmed" });
-      await assert.rejects(mismatched.service.updateAppNextSchedule({ ...context(), ...draft, scheduleId: "generated-id" }), { code: "app-next-write-unconfirmed" });
+      await assert.rejects(mismatched.service.updateAppNextSchedule({ ...context(), ...draft, scheduleId: "a".repeat(32) }), { code: "app-next-write-unconfirmed" });
       const retained = serviceHarness({ deleteRetainsDocument: true });
       await retained.service.createAppNextSchedule({ ...context(), ...draft });
-      await assert.rejects(retained.service.deleteAppNextSchedule({ ...context(), scheduleId: "generated-id" }), { code: "app-next-write-unconfirmed" });
+      await assert.rejects(retained.service.deleteAppNextSchedule({ ...context(), scheduleId: "a".repeat(32) }), { code: "app-next-write-unconfirmed" });
       const unavailable = Object.assign(new Error("private SDK diagnostic"), { code: "firestore/unavailable" });
       await assert.rejects(serviceHarness({ readError: unavailable }).service.createAppNextSchedule({ ...context(), ...draft }), unavailable);
       assert.match(utils.appNextScheduleWriteErrorMessage(unavailable), /네트워크/);
@@ -111,7 +114,9 @@ export function scheduleCrudTests(loadTsModule, root) {
       const ui = readFileSync(path.join(root, "src/app-next/AppNextScheduleCrud.tsx"), "utf8");
       assert.match(ui, /if \(inFlight.current \|\| disabled/);
       assert.match(ui, /inFlight.current = true/);
-      assert.match(ui, /if \(!await onServerConfirmed\(\)\)/);
+      assert.match(ui, /const refreshed = await onServerConfirmed\(\)/);
+      assert.match(ui, /identityRef\.current !== identity/);
+      assert.match(ui, /if \(!refreshed\)/);
       const screen = readFileSync(path.join(root, "src/app-next/AppNextSchedulesReadOnly.tsx"), "utf8");
       assert.match(screen, /RequireWorkspaceRole allowedRoles=\{APP_NEXT_SCHEDULE_WRITE_ROLES\}/);
       assert.match(screen, /if \(forceRefresh && existingRequest\) \{[\s\S]*await existingRequest.catch[\s\S]*return loadSchedules\(true\)/);

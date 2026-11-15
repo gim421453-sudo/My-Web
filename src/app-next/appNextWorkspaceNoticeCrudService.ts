@@ -1,6 +1,5 @@
 import {
-  addDoc,
-  collection,
+  runTransaction,
   deleteDoc,
   doc,
   getDocFromServer,
@@ -80,12 +79,19 @@ function assertConfirmedNotice(
   workspaceId: string,
   uid: string,
   draft: AppNextWorkspaceNoticeDraft,
+  authorRole: string | null | undefined,
 ) {
   if (
     !exists
     || data?.appNextManaged !== true
     || data.workspaceId !== workspaceId
     || data.authorUid !== uid
+    || data.authorRole !== authorRole
+    || data.source !== "App Next"
+    || data.category !== "일반"
+    || data.scope !== "workspace"
+    || data.createdFrom !== "app-next"
+    || data.status !== "active"
     || data.title !== draft.title.trim()
     || data.content !== draft.content.trim()
   ) {
@@ -99,34 +105,33 @@ function validateDraft(draft: AppNextWorkspaceNoticeDraft) {
   }
 }
 
-export async function createAppNextWorkspaceNotice(input: NoticeWriteContext & AppNextWorkspaceNoticeDraft) {
+export async function createAppNextWorkspaceNotice(input: NoticeWriteContext & AppNextWorkspaceNoticeDraft & { operationId: string }) {
   const policy = assertCreateAllowed(input);
   validateDraft(input);
-
-  const draft = {
-    title: input.title.trim(),
-    content: input.content.trim(),
-  };
-  const ref = await addDoc(
-    collection(getFirebaseDb(), "workspaces", input.workspaceId, "notices"),
-    {
-      ...draft,
-      workspaceId: input.workspaceId,
-      source: "App Next",
-      category: "일반",
-      scope: "workspace",
-      createdFrom: "app-next",
-      appNextManaged: true,
-      authorUid: policy.uid,
-      authorRole: input.session?.isSystemOwner ? "system_owner" : input.session?.currentWorkspaceRole,
-      status: "active",
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      publishedAt: serverTimestamp(),
-    },
-  );
+  if (!/^[a-f0-9]{32}$/.test(input.operationId)) throw new AppNextWorkspaceNoticeWriteError("invalid-argument", "Invalid operation id.");
+  const draft = { title: input.title.trim(), content: input.content.trim() };
+  const db = getFirebaseDb();
+  const authorRole = input.session?.isSystemOwner ? "system_owner" : input.session?.currentWorkspaceRole;
+  const ref = doc(db, "workspaces", input.workspaceId, "notices", input.operationId);
+  await runTransaction(db, async (tx) => {
+    const existing = await tx.get(ref);
+    if (existing.exists()) {
+      assertConfirmedNotice(true, existing.data(), input.workspaceId, policy.uid, draft, authorRole);
+      return;
+    }
+    tx.set(ref, { ...draft, workspaceId: input.workspaceId, source: "App Next", category: "일반", scope: "workspace",
+      createdFrom: "app-next", appNextManaged: true, authorUid: policy.uid,
+      authorRole,
+      status: "active", createdAt: serverTimestamp(), updatedAt: serverTimestamp(), publishedAt: serverTimestamp() });
+  }).catch((cause: unknown) => {
+    if (String((cause as { code?: unknown })?.code ?? "").replace(/^firestore\//, "") === "permission-denied") {
+      throw Object.assign(new Error("Create was rejected by the server."), { code: "permission-denied", definiteCreateRejection: true });
+    }
+    throw cause;
+  });
   const confirmed = await getDocFromServer(ref);
-  assertConfirmedNotice(confirmed.exists(), confirmed.data(), input.workspaceId, policy.uid, draft);
+  if (confirmed.metadata.fromCache || confirmed.metadata.hasPendingWrites) throw new AppNextWorkspaceNoticeWriteError("app-next-write-unconfirmed", "Server confirmation unavailable.");
+  assertConfirmedNotice(confirmed.exists(), confirmed.data(), input.workspaceId, policy.uid, draft, authorRole);
   return { id: ref.id, ...draft, authorUid: policy.uid } satisfies AppNextWorkspaceNoticeManagementRecord;
 }
 

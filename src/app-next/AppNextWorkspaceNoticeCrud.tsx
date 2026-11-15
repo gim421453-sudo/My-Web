@@ -1,8 +1,11 @@
 import {
   useMemo,
+  useEffect,
+  useRef,
   useState,
   type FormEvent,
 } from "react";
+import { performAppNextCreate, appNextCreateErrorMessage, hasPendingAppNextCreate } from "./appNextCreateOperation";
 import {
   useAuth,
 } from "../auth/useAuth";
@@ -37,6 +40,11 @@ export function AppNextWorkspaceNoticeCrud({
   onServerConfirmed,
 }: AppNextWorkspaceNoticeCrudProps) {
   const { phase, session } = useAuth();
+  const identity = JSON.stringify([phase, session?.uid, session?.status, workspaceId, session?.currentWorkspaceId, session?.currentWorkspaceRole, session?.globalRole, session?.isSystemOwner]);
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
+  const inFlight = useRef(false);
+  useEffect(() => { identityRef.current = identity; return () => { if (identityRef.current === identity) identityRef.current = ""; }; }, [identity]);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,7 +83,7 @@ export function AppNextWorkspaceNoticeCrud({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !session) return;
+    if (busy || inFlight.current || !session) return;
 
     const validationMessage = validateAppNextWorkspaceNoticeDraft(draft);
     if (validationMessage) {
@@ -85,6 +93,7 @@ export function AppNextWorkspaceNoticeCrud({
     }
 
     const action = editingNoticeId ? "update" : "create";
+    inFlight.current = true;
     setBusy(true);
     recordAppNextNoticeWriteAttempt(action);
     setErrorMessage("");
@@ -94,37 +103,49 @@ export function AppNextWorkspaceNoticeCrud({
       if (editingNoticeId) {
         await updateAppNextWorkspaceNotice({ ...input, noticeId: editingNoticeId });
       } else {
-        await createAppNextWorkspaceNotice(input);
+        await performAppNextCreate({ kind: "notice", uid: session.uid, workspaceId,
+          draft: { title: draft.title.trim(), content: draft.content.trim() },
+          isCurrent: () => identityRef.current === identity,
+          write: (operationId) => createAppNextWorkspaceNotice({ ...input, operationId }) });
       }
+      if (identityRef.current !== identity) return;
       recordAppNextNoticeWriteResult(action, "server-confirmed", true);
+      setEditingNoticeId(null);
+      setDraft(EMPTY_DRAFT);
       const refreshed = await onServerConfirmed();
+      if (identityRef.current !== identity) return;
       setMessage(refreshed
         ? `공지 ${action === "create" ? "등록" : "수정"}을 서버에서 확인했습니다.`
         : "저장 응답은 서버에서 확인했지만 목록 새로고침에 실패했습니다. 서버 조회를 다시 실행해 주세요.");
       setEditingNoticeId(null);
       setDraft(EMPTY_DRAFT);
     } catch (error) {
+      if (identityRef.current !== identity) return;
       const code = String((error as { code?: unknown })?.code ?? "write-failed")
         .replace(/^firestore\//, "");
       recordAppNextNoticeWriteResult(action, code, false);
       setMessage("");
-      setErrorMessage(appNextWorkspaceNoticeWriteErrorMessage(error, action));
+      if (identityRef.current === identity) setErrorMessage(appNextCreateErrorMessage(error) || (action === "create" && !(error as { definiteCreateRejection?: boolean })?.definiteCreateRejection ? "등록 결과를 확인하지 못했습니다. 이전과 같은 내용을 입력해 다시 확인해 주세요." : appNextWorkspaceNoticeWriteErrorMessage(error, action)));
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      if (identityRef.current === identity) setBusy(false);
     }
   }
 
   async function handleDelete(notice: AppNextWorkspaceNoticeManagementRecord) {
-    if (busy || !session || !window.confirm(`'${notice.title}' 공지를 삭제할까요?`)) return;
+    if (busy || inFlight.current || !session || !window.confirm(`'${notice.title}' 공지를 삭제할까요?`)) return;
 
+    inFlight.current = true;
     setBusy(true);
     recordAppNextNoticeWriteAttempt("delete");
     setMessage("Firestore 서버에 삭제를 요청하고 있습니다.");
     setErrorMessage("");
     try {
       await deleteAppNextWorkspaceNotice({ phase, session, workspaceId, noticeId: notice.id });
+      if (identityRef.current !== identity) return;
       recordAppNextNoticeWriteResult("delete", "server-confirmed", true);
       const refreshed = await onServerConfirmed();
+      if (identityRef.current !== identity) return;
       setMessage(refreshed
         ? "공지 삭제를 서버에서 확인했습니다."
         : "삭제 응답은 서버에서 확인했지만 목록 새로고침에 실패했습니다. 서버 조회를 다시 실행해 주세요.");
@@ -133,13 +154,15 @@ export function AppNextWorkspaceNoticeCrud({
         setDraft(EMPTY_DRAFT);
       }
     } catch (error) {
+      if (identityRef.current !== identity) return;
       const code = String((error as { code?: unknown })?.code ?? "write-failed")
         .replace(/^firestore\//, "");
       recordAppNextNoticeWriteResult("delete", code, false);
       setMessage("");
       setErrorMessage(appNextWorkspaceNoticeWriteErrorMessage(error, "delete"));
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      if (identityRef.current === identity) setBusy(false);
     }
   }
 
@@ -154,6 +177,8 @@ export function AppNextWorkspaceNoticeCrud({
           새 공지
         </button>
       </div>
+
+      {session && hasPendingAppNextCreate("notice", session.uid, workspaceId) ? <p role="status" className="app-next-message">이전 등록 결과를 확인해야 합니다. 이전과 같은 내용을 입력하고 등록을 다시 눌러 확인해 주세요.</p> : null}
 
       <form className="app-next-notice-form" onSubmit={(event) => void handleSubmit(event)}>
         <label>

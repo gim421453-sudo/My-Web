@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { performAppNextCreate, appNextCreateErrorMessage, hasPendingAppNextCreate } from "./appNextCreateOperation";
 import { useAuth } from "../auth/useAuth";
 import { createAppNextSchedule, updateAppNextSchedule, deleteAppNextSchedule } from "./appNextScheduleCrudService";
 import { appNextScheduleWritePolicy, appNextScheduleWriteErrorMessage, validateAppNextScheduleDraft, EMPTY_SCHEDULE_DRAFT, SCHEDULE_TYPES, SCHEDULE_STATUSES, SCHEDULE_IMPORTANCE, type AppNextScheduleManagementRecord, type AppNextScheduleDraft } from "./appNextScheduleCrudUtils";
@@ -12,6 +13,10 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
 }) {
   const { phase, session } = useAuth();
   const policy = appNextScheduleWritePolicy({ phase, session });
+  const identity = JSON.stringify([phase, session?.uid, session?.status, workspaceId, session?.currentWorkspaceId, session?.currentWorkspaceRole, session?.globalRole, session?.isSystemOwner]);
+  const identityRef = useRef(identity);
+  identityRef.current = identity;
+  useEffect(() => { identityRef.current = identity; return () => { if (identityRef.current === identity) identityRef.current = ""; }; }, [identity]);
   const [draft, setDraft] = useState({ ...EMPTY_SCHEDULE_DRAFT });
   const [editingId, setEditingId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,11 +49,20 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
     recordAppNextScheduleWriteAttempt();
     try {
       const input = { phase, session, workspaceId, ...draft, scheduleId: editingId };
-      if (action === "create") await createAppNextSchedule(input);
+      if (action === "create") await performAppNextCreate({
+        kind: "schedule", uid: session.uid, workspaceId, draft: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])),
+        isCurrent: () => identityRef.current === identity,
+        write: (operationId) => createAppNextSchedule({ ...input, operationId }),
+      });
       else if (action === "update") await updateAppNextSchedule(input);
       else await deleteAppNextSchedule(input);
+      if (identityRef.current !== identity) return;
       recordAppNextScheduleWriteResult(action, true);
-      if (!await onServerConfirmed()) {
+      setEditingId("");
+      setDraft({ ...EMPTY_SCHEDULE_DRAFT });
+      const refreshed = await onServerConfirmed();
+      if (identityRef.current !== identity) return;
+      if (!refreshed) {
         setMessage("");
         setError("서버 작업은 확인했지만 목록을 새로고침하지 못했습니다. 목록을 다시 조회해 주세요.");
         return;
@@ -57,12 +71,13 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
       setEditingId("");
       setDraft({ ...EMPTY_SCHEDULE_DRAFT });
     } catch (cause) {
+      if (identityRef.current !== identity) return;
       recordAppNextScheduleWriteResult(action, false);
       setMessage("");
-      setError(appNextScheduleWriteErrorMessage(cause));
+      if (identityRef.current === identity) setError(appNextCreateErrorMessage(cause) || (action === "create" && !(cause as { definiteCreateRejection?: boolean })?.definiteCreateRejection ? "등록 결과를 확인하지 못했습니다. 이전과 같은 내용을 입력해 다시 확인해 주세요." : appNextScheduleWriteErrorMessage(cause)));
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      if (identityRef.current === identity) setBusy(false);
     }
   }
 
@@ -87,6 +102,7 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
 
   return <section className="app-next-schedule-crud" aria-label="일정 관리">
     <h2>일정 관리</h2>
+    {session && hasPendingAppNextCreate("schedule", session.uid, workspaceId) ? <p role="status" className="app-next-message">이전 등록 결과를 확인해야 합니다. 이전과 같은 내용을 입력하고 등록을 다시 눌러 확인해 주세요.</p> : null}
     <label>수정할 일정<select disabled={disabled} value={editingId} onChange={(event) => selectSchedule(event.target.value)}>
       <option value="">새 일정</option>
       {records.map((record) => <option key={record.id} value={record.id}>{record.draft.title} · {record.draft.date}</option>)}

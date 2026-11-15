@@ -10,6 +10,9 @@ All notable release-relevant changes to this project should be documented here.
 
 ## Unreleased
 
+- 공지·일정 생성의 확인 실패 뒤 재시도에서 보존된 같은 요청 ID와 원자적 생성으로 중복과 덮어쓰기를 막습니다. 원문은 브라우저에 저장하지 않습니다.
+- 시간표 관리에서 잘못된 날짜 형식이 예외로 화면을 중단하지 않도록 처리합니다.
+
 ### 기능
 
 - App Next 공지·일정·시간표에 현재 승인된 조회 목록만 출력하는 전용 인쇄 레이아웃을 추가했습니다. 일반 화면의 편집기와 개발 진단은 인쇄에서 제외합니다.

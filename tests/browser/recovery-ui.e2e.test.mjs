@@ -199,7 +199,7 @@ before(async () => {
   viteProcess.stdout.on("data", (chunk) => { viteOutput = `${viteOutput}${chunk}`.slice(-8000); });
   viteProcess.stderr.on("data", (chunk) => { viteOutput = `${viteOutput}${chunk}`.slice(-8000); });
   await waitForVite();
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}) });
 });
 
 after(async () => {
@@ -670,7 +670,7 @@ test("App Next 일정 역할별 CRUD는 canonical 서버 상태와 일치한다"
       const scopeResult = await page.evaluate(async ({ role, shortName, workspaceA, workspaceB }) => {
         const service = await import("/src/app-next/appNextScheduleCrudService.ts");
         const input = {
-          phase: "authenticated", workspaceId: workspaceB,
+          phase: "authenticated", operationId: "a".repeat(32), workspaceId: workspaceB,
           session: { uid: `recovery-e2e-${shortName}`, status: "active", currentWorkspaceId: workspaceA,
             currentWorkspaceRole: role, globalRole: role === "system_owner" ? "system_owner" : "user", isSystemOwner: role === "system_owner" },
           title: "Forbidden scoped write", date: "2026-10-15", start_time: "", end_time: "", type: "기타", importance: "보통", status: "예정", memo: "",
@@ -682,7 +682,7 @@ test("App Next 일정 역할별 CRUD는 canonical 서버 상태와 일치한다"
         const ruleResult = await page.evaluate(async ({ shortName, writable, legacyId, workspace }) => {
           const service = await import("/src/app-next/appNextScheduleCrudService.ts");
           // A forged caller role cannot override the authenticated user's Firestore Rules.
-          const input = { phase: "authenticated", workspaceId: workspace,
+          const input = { phase: "authenticated", operationId: "b".repeat(32), workspaceId: workspace,
             session: { uid: `recovery-e2e-${shortName}`, status: "active", currentWorkspaceId: workspace,
               currentWorkspaceRole: "manager", globalRole: "user", isSystemOwner: false },
             scheduleId: legacyId, title: "Forbidden readonly write", date: "2026-10-15",
@@ -1401,7 +1401,7 @@ test("parity: 모바일과 태블릿에서 공지·시간표 화면이 넘치지
   const { context, page } = await createPage();
   try {
     await loginAppNext(page, "manager");
-    for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]) {
+    for (const [width, height] of [[320, 568], [375, 812], [390, 844], [768, 1024], [1024, 768], [1280, 800]]) {
       await page.setViewportSize({ width, height });
       const noticeWidth = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth, offenders: [...document.querySelectorAll("body *")].map((el) => ({ tag: el.tagName, cls: String(el.className), right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width) })).filter((el) => el.right > innerWidth + 1).slice(0, 12) }));
       assert.equal(noticeWidth.scroll <= noticeWidth.width, true, "notice overflow " + JSON.stringify(noticeWidth));
@@ -1409,7 +1409,7 @@ test("parity: 모바일과 태블릿에서 공지·시간표 화면이 넘치지
     await page.goto(APP_URL + "app-next.html#/timetable-readonly", { waitUntil: "domcontentloaded" });
     await page.getByLabel("시간표 선택", { exact: true }).selectOption(TT_SET);
     await page.getByRole("heading", { name: "E2E 수업 시간표", exact: true }).waitFor();
-    for (const [width, height] of [[320, 568], [375, 812], [768, 1024], [1280, 800]]) {
+    for (const [width, height] of [[320, 568], [375, 812], [390, 844], [768, 1024], [1024, 768], [1280, 800]]) {
       await page.setViewportSize({ width, height });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "timetable width " + width);
     }
@@ -1470,6 +1470,7 @@ test("parity: 긴 공지의 인쇄본은 본문 끝과 줄바꿈을 보존한다
     const widths = await row.locator("td").evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
     assert.ok(widths[2] > widths[0] * 2, "긴 공지 본문 열이 충분히 넓어야 합니다.");
     await page.pdf({ path: path.join(ROOT, "tmp", "pc-print-long-notice-" + process.pid + ".pdf"), format: "A4", printBackground: true });
+    await page.pdf({ path: path.join(ROOT, "tmp", "pc-print-long-notice-landscape-" + process.pid + ".pdf"), format: "A4", landscape: true, printBackground: true });
   } finally { await context.close(); await ref.delete(); }
 });
 
@@ -1506,6 +1507,96 @@ test("parity: 모바일 메뉴는 이동과 바깥 클릭 후 닫힌다", { time
       await page.waitForFunction(() => document.querySelector(".sidebar").inert === true);
     }
   } finally { await context.close(); }
+});
+
+
+test("idempotent create: 실제 서비스가 같은 문서를 확인하고 서로 다른 생성은 별도로 보존한다", { timeout: 90_000 }, async () => {
+  const { context, page } = await createPage();
+  const ids = ["d".repeat(32), "e".repeat(32)];
+  try {
+    await loginAppNext(page, "manager");
+    const result = await page.evaluate(async ({ workspace, ids }) => {
+      const notices = await import("/src/app-next/appNextWorkspaceNoticeCrudService.ts");
+      const schedules = await import("/src/app-next/appNextScheduleCrudService.ts");
+      const session = { uid: "recovery-e2e-manager", status: "active", currentWorkspaceId: workspace, currentWorkspaceRole: "manager", globalRole: "user", isSystemOwner: false };
+      const common = { phase: "authenticated", session, workspaceId: workspace };
+      const notice = { ...common, title: "Idempotent demo notice", content: "Fixture" };
+      const schedule = { ...common, title: "Idempotent demo schedule", date: "2026-11-15", start_time: "", end_time: "", type: "기타", importance: "보통", status: "예정", memo: "" };
+      for (const id of [ids[0], ids[0], ids[0], ids[1]]) {
+        await notices.createAppNextWorkspaceNotice({ ...notice, operationId: id });
+        await schedules.createAppNextSchedule({ ...schedule, operationId: id });
+      }
+      let conflict = false;
+      try { await schedules.createAppNextSchedule({ ...schedule, title: "must not overwrite", operationId: ids[0] }); } catch { conflict = true; }
+      return { conflict };
+    }, { workspace: WORKSPACE_A, ids });
+    assert.equal(result.conflict, true);
+    await page.goto(`${APP_URL}app-next.html#/schedules-readonly`, { waitUntil: "domcontentloaded" });
+    const crud = page.locator(".app-next-schedule-crud");
+    await crud.getByLabel("일정 제목").fill("Idempotent rapid UI schedule");
+    await crud.getByLabel("일정 날짜").fill("2026-11-15");
+    await crud.getByRole("button", { name: "일정 등록" }).evaluate((button) => { button.click(); button.click(); });
+    await crud.getByRole("status").filter({ hasText: "서버에서 확인" }).waitFor({ timeout: 20_000 });
+    assert.equal((await adminDb.collection(`workspaces/${WORKSPACE_A}/schedules`).where("title", "==", "Idempotent rapid UI schedule").get()).size, 1);
+    for (const collection of ["notices", "schedules"]) {
+      const rows = await Promise.all(ids.map(id => adminDb.doc(`workspaces/${WORKSPACE_A}/${collection}/${id}`).get()));
+      assert.equal(rows.filter(row => row.exists).length, 2);
+      assert.notEqual(rows[0].get("title"), "must not overwrite");
+    }
+  } finally {
+    await context.close();
+    const rapid = await adminDb.collection(`workspaces/${WORKSPACE_A}/schedules`).where("title", "==", "Idempotent rapid UI schedule").get();
+    await Promise.all(rapid.docs.map(item => item.ref.delete()));
+    for (const collection of ["notices", "schedules"]) for (const id of ids) await adminDb.doc(`workspaces/${WORKSPACE_A}/${collection}/${id}`).delete();
+  }
+});
+test("idempotent create: 새로고침 후 보류 ID로 공지와 일정을 복구한다", { timeout: 90_000 }, async () => {
+  const { context, page } = await createPage();
+  let ids = [];
+  try {
+    await loginAppNext(page, "manager");
+    ids = await page.evaluate(async workspace => {
+      const helper = await import("/src/app-next/appNextCreateOperation.ts");
+      const notices = await import("/src/app-next/appNextWorkspaceNoticeCrudService.ts");
+      const schedules = await import("/src/app-next/appNextScheduleCrudService.ts");
+      const session = { uid: "recovery-e2e-manager", status: "active", currentWorkspaceId: workspace, currentWorkspaceRole: "manager", globalRole: "user", isSystemOwner: false };
+      const common = { phase: "authenticated", session, workspaceId: workspace };
+      const notice = { title: "Reload recovery notice", content: "demo" };
+      const schedule = { title: "Reload recovery schedule", date: "2026-11-15", start_time: "", end_time: "", type: "기타", importance: "보통", status: "예정", memo: "" };
+      const written = [];
+      for (const [kind, draft, service] of [["notice", notice, notices.createAppNextWorkspaceNotice], ["schedule", schedule, schedules.createAppNextSchedule]]) {
+        try { await helper.performAppNextCreate({ kind, uid: session.uid, workspaceId: workspace, draft, isCurrent: () => true,
+          write: async operationId => { written.push(operationId); await service({ ...common, ...draft, operationId }); throw Object.assign(new Error("simulated confirmation failure"), { code: "unavailable" }); } }); } catch (e) { if (e.code !== "unavailable") throw e; }
+      }
+      return written;
+    }, WORKSPACE_A);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(".app-next-notice-crud").waitFor();
+    await page.getByText("이전 등록 결과를 확인해야 합니다.", { exact: false }).first().waitFor();
+    const recovered = await page.evaluate(async workspace => {
+      const helper = await import("/src/app-next/appNextCreateOperation.ts");
+      const notices = await import("/src/app-next/appNextWorkspaceNoticeCrudService.ts");
+      const schedules = await import("/src/app-next/appNextScheduleCrudService.ts");
+      const session = { uid: "recovery-e2e-manager", status: "active", currentWorkspaceId: workspace, currentWorkspaceRole: "manager", globalRole: "user", isSystemOwner: false };
+      const common = { phase: "authenticated", session, workspaceId: workspace };
+      const notice = { title: "Reload recovery notice", content: "demo" };
+      const schedule = { title: "Reload recovery schedule", date: "2026-11-15", start_time: "", end_time: "", type: "기타", importance: "보통", status: "예정", memo: "" };
+      const out = [];
+      for (const [kind, draft, service] of [["notice", notice, notices.createAppNextWorkspaceNotice], ["schedule", schedule, schedules.createAppNextSchedule]]) {
+        await helper.performAppNextCreate({ kind, uid: session.uid, workspaceId: workspace, draft, isCurrent: () => true,
+          write: async operationId => { out.push(operationId); return service({ ...common, ...draft, operationId }); } });
+      }
+      return out;
+    }, WORKSPACE_A);
+    assert.deepEqual(recovered, ids);
+    for (const [collection, title] of [["notices", "Reload recovery notice"], ["schedules", "Reload recovery schedule"]]) {
+      assert.equal((await adminDb.collection(`workspaces/${WORKSPACE_A}/${collection}`).where("title", "==", title).get()).size, 1);
+    }
+  } finally {
+    await context.close();
+    if (ids[0]) await adminDb.doc(`workspaces/${WORKSPACE_A}/notices/${ids[0]}`).delete();
+    if (ids[1]) await adminDb.doc(`workspaces/${WORKSPACE_A}/schedules/${ids[1]}`).delete();
+  }
 });
 
 test("인증 후 런타임 오류와 비-loopback 요청이 없다", () => {
