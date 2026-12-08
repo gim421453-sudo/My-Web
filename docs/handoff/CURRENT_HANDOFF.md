@@ -1,3 +1,11 @@
+## 2026-12-08 저장소 F:\dev 이전 후 Firebase 서비스 계정 키 위치 정리
+
+- 저장소가 C:\dev에서 F:\dev로 이전됐다(C:\dev는 F:\dev를 가리키는 정션, 원본 백업은 C:\dev_backup). 작업 경로는 F:\dev\My-Web을 쓴다.
+- Admin SDK 키 json은 프로젝트 밖 F:\secret\ 로 옮겼다. .env의 FIREBASE_SERVICE_ACCOUNT_PATH가 F:\secret\ 아래 파일을 가리킨다. .env는 .gitignore 대상이며 키 내용은 문서·커밋에 넣지 않는다.
+- 이전 전 .env는 옛 PC 경로를 가리켜 키를 찾지 못했다. 재발 방지: 저장소 이전 시 .env 안의 절대경로를 함께 확인한다.
+- 앱 실행으로 Firebase 연결을 확인하는 단계는 사용자 확인 대기 중이다. 작업 시작 당시 Git 작업은 하지 않았다. 이후 최종 통합 상태는 아래 최신 기록을 따른다.
+- 참고: 위 HANDOFF.md의 '작업 폴더' 경로(C:\Users\USER\Documents\My Web)는 이전 전 PC 기록이라 현재와 다르다.
+
 ## 2026-12-08 App Next 최종 검증 및 통합 준비 (READY_FOR_MAIN_INTEGRATION)
 
 - 재개 기준: `F:\dev\My-Web\tmp\codex-branches\feat-app-next-parity-hardening`, `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`. 시작 feature tree clean, 원격 feature ref와 일치, fetch 시 `origin/main=cda1f1de2d18b835a4aa8dd92afba9271f28e3b2` 및 feature 4 commits ahead였다. 원격은 통합 직전에 다시 fetch한다. 별도 main worktree의 사용자 변경 `AGENTS.md`, `docs/handoff/CURRENT_HANDOFF.md`는 전용 backup `tmp/app-next-final-main-preservation-e468ac6bb33c48549aa32efca8e68460`과 SHA-256 manifest로 보존했다. ignored `CLOUD_HANDOFF.md`, `CLAUDE.md.mainpc-old`도 같은 backup에 복사했고 main 원본을 수정하지 않았다.
@@ -6,7 +14,7 @@
 - 최종 자동검증 PASS: `npm test`, `npm run typecheck`, demo main/admin build lifecycle, release 33/33, manifest 18/18, predeploy 18/18, Functions Node 22 559/559 + demo Emulator integration 11개 흐름, active Rules 171/171, configured/candidate Rules 39/39, Browser 35/35(fail/cancel/skip/todo 0). 빌드 산출물과 config 및 `functions/lib` 사전 SHA를 보존하고 복원 확인했다. Browser viewport 320/375/390/768/1024/1280, 60초 offline, 권한별 메뉴, 공지·일정·시간표 출력 자동검사를 포함한다. Emulator는 demo project/loopback만 사용했다.
 - npm 감사 재시도는 elevated registry 접근에서 성공했다(2026-12-08): root 38 (critical 2/high 18/moderate 18), `--omit=dev` 14 (2/7/5), Functions 11 (2/1/8), Rules tooling 37 (2/16/19). 주요 critical은 `cross-spawn@7.0.6` (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)과 `websocket-driver@0.7.5` (여러 DoS/resource exhaustion advisory, 최신 GHSA-mxfr-rg9v-vp3c 및 GHSA-pgmr-8h6h-x8vv). lock graph에서 전자는 `glob`/`foreground-child` 및 개발 도구 경로, 후자는 `firebase`/`@firebase/database`/`faye-websocket` 경로다. source와 생성 main/admin JS bundle에서 이 패키지 식별자/코드는 검색되지 않았다. 이는 lockfile finding을 없애거나 악용 불가를 증명하지 않는다. npm 수정 가능 표시만으로 안전 버전으로 인정하지 않았고 dependency 변경은 없다. 운영 배포 전 별도 보안 검토 및 검증된 remediation이 필요하다.
 - `period-delete-blocked`, 학교 scope 제한, IAM HOLD 유지. 수동 QA는 실제 Android/iOS, 스크린리더, Chromium 외 브라우저, 실제 프린터/출력 페이지 나눔이다. 운영 Firebase 접근, 운영 데이터 변경, migration, Rules/Functions/IAM 변경, 배포는 없다. npm 감사·Browser·Functions/Rules 실행 로그는 ignored `tmp/batch-final-20261208` 아래 보존한다.
-- 검증 변경은 아직 feature에서 commit/push 전이다. 다음 단계는 본 문서 및 `AGENTS.md`의 main 사용자 원본/backup diff를 통합 worktree에서 대조하고, feature 변경을 포함한 integration branch를 회귀 검증한 다음 조건부 fast-forward push를 수행하는 것이다. 그 전까지 main 사용자 변경은 그대로 유지한다. 후속 설계는 `docs/app-next-async-compatibility-review.md` 참고.
+- feature commit `ecebfaf86c697da133e8b1fdae8009c6930834b8`는 원격 feature branch와 일치한다. `codex/integrate-app-next-parity-final`은 origin/main에서 feature를 fast-forward했고, main에서 보존한 사용자 변경 두 파일을 이 worktree에서 통합했다. 통합 suite: demo main/admin build, root test/typecheck, release 33/33, manifest/predeploy 18/18, idempotency 21/21, context 10/10, management 8/8, row 10/10, mixed projection 및 Browser 재실행 35/35 통과. 최초 Browser 실행은 login setup timeout 1건(34/35) 후 변경 없이 재실행해 35/35; 원인은 미확정이다. main push 전 integration commit·push 및 최신 origin/main fast-forward 검증이 남았다. main 사용자 원본은 아직 수정하지 않았다. 후속 설계는 `docs/app-next-async-compatibility-review.md` 참고.
 
 ## 2026-11-15 공지·일정 중복 생성 수정 및 검증
 

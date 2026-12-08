@@ -1,11 +1,19 @@
+## 2026-12-08 저장소 F:\dev 이전 후 Firebase 서비스 계정 키 위치 정리
+
+- 저장소가 C:\dev에서 F:\dev로 이전됐다(C:\dev는 F:\dev를 가리키는 정션, 원본 백업은 C:\dev_backup). 작업 경로는 F:\dev\My-Web을 쓴다.
+- Admin SDK 키 json은 프로젝트 밖 F:\secret\ 로 옮겼다. .env의 FIREBASE_SERVICE_ACCOUNT_PATH가 F:\secret\ 아래 파일을 가리킨다. .env는 .gitignore 대상이며 키 내용은 문서·커밋에 넣지 않는다.
+- 이전 전 .env는 옛 PC 경로를 가리켜 키를 찾지 못했다. 재발 방지: 저장소 이전 시 .env 안의 절대경로를 함께 확인한다.
+- 앱 실행으로 Firebase 연결을 확인하는 단계는 사용자 확인 대기 중이다. 작업 시작 당시 Git 작업은 하지 않았다. 이후 최종 통합 상태는 아래 최신 기록을 따른다.
+- 참고: 위 HANDOFF.md의 '작업 폴더' 경로(C:\Users\USER\Documents\My Web)는 이전 전 PC 기록이라 현재와 다르다.
+
 ## 2026-12-08 App Next 안정화 최종 검증
 
-- 현재 검증 기준은 `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`이다. 기존 중복 생성 방지와 App Next 요청 식별·재연결 구현을 재사용하고, 공지·일정·시간표 management/row의 이전 context 응답이 새 화면 메시지·목록·busy 상태를 변경하지 못하도록 guard를 보강했다. context 10/10, idempotency 21/21, management 8/8, row CRUD 10/10.
-- Legacy 일정 projection은 별칭·Date/Timestamp를 표시·검색·날짜 필터·보고서에서만 정규화한다. 원본과 unknown field를 유지하고 지원하지 않는 mixed schema 편집을 차단한다. `app.js` cache 167.
-- 최종 자동검증 PASS: `npm test`, typecheck, demo `npm run build`/`build:admin`, release gate 33/33, manifest 및 사전 배포 gate 18/18, Browser 35/35, Functions Node 22 단위 559/559 및 demo Emulator 통합 11개 흐름, active Rules 171/171, configured/candidate Rules 39/39, mixed projection, `git diff --check` 및 민감정보 추가행 검사. Emulator는 demo project/loopback 전용이다.
-- 최신 npm 감사(2026-12-08): root 38(critical 2/high 18/moderate 18), production 14(critical 2/high 7/moderate 5), Functions 11(critical 2/high 1/moderate 8), Rules 도구 37(critical 2/high 16/moderate 19). critical lockfile 항목은 `cross-spawn@7.0.6` 및 `websocket-driver@0.7.5`; advisory는 각각 GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f 및 GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv 등을 포함한다. `npm audit`는 finding으로 종료 코드 1이며 dependencies/lockfiles는 변경하지 않았다. 소스 및 생성 Browser bundle에서 이 두 패키지 코드/경로는 발견되지 않았으나 production lockfile 감사 결과는 남아 있어 배포 전 별도 보안 검토가 필요하다.
-- 빌드 설정, 기존 `dist`/`dist-admin`, `functions/lib`는 실행 전 보존하고 실행 산출물 분리 후 원래 SHA 집합과 복원 여부를 확인했다. 필수 테스트 때문에 Functions/Rules 도구의 로컬 `node_modules`만 현재 lockfile대로 설치했으며 manifest/lockfile diff는 없다. 결과 로그·감사 JSON은 `tmp/batch-final-20261208` 아래에 보존한다.
-- 안전 제약 유지: 교시 삭제 `period-delete-blocked`, 학교 scope 제한, IAM HOLD. 실기기·스크린리더·다른 브라우저·실물 프린터는 `MANUAL_REQUIRED`. 운영 Firebase, migration, Rules/Functions 변경, IAM 변경, 배포는 하지 않았다. 의존성 critical 결과는 별도 remediation에서 지원 버전·실제 도달성·회귀를 검증한다.
+- 재개 기준 `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`. 구현 및 문서는 feature commit `ecebfaf86c697da133e8b1fdae8009c6930834b8`에 담아 원격 branch와 일치시켰다.
+- App Next 공지·일정 CRUD 및 시간표 관리/row editor의 오래된 비동기 응답이 변경된 context의 목록·메시지·busy 상태를 수정하지 않도록 guard를 보강했다. context 10/10, idempotency 21/21, management 8/8, row CRUD 10/10. Legacy 일정 projection은 읽기 전용 별칭·날짜/시간 정규화와 지원 불가 편집 차단을 적용했으며 app.js cache는 167이다.
+- feature 최종 검사 PASS: root test, typecheck, main/admin demo build, release gate 33/33, manifest/predeploy 각 18/18, Browser 35/35, Functions Node 22 559/559 + integration 11 flows, active Rules 171/171, configured/candidate Rules 39/39, mixed projection 및 민감정보 추가행 검사. Emulator는 demo/loopback이었다.
+- 통합 branch `codex/integrate-app-next-parity-final`은 origin/main `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`에서 feature를 fast-forward했다. main의 사용자 `AGENTS.md`/CURRENT_HANDOFF 변경 및 ignored `CLOUD_HANDOFF.md`/`CLAUDE.md.mainpc-old`는 전용 backup과 SHA-256 일치 확인 후 통합 worktree의 두 tracked 문서에 보존했다. 통합 worktree 회귀도 build/admin, root test/typecheck, 핵심 gate 33/33, manifest/predeploy 18/18, idempotency 21/21, context 10/10, management 8/8, row 10/10, mixed projection 및 Browser 재실행 35/35 PASS다. 첫 Browser 실행은 login setup timeout 1건(34/35), 동일 suite 재실행에서 35/35로 통과했으며 원인은 미확정이다.
+- 최신 감사 결과(root 38: critical 2/high 18/moderate 18, production 14: 2/7/5, Functions 11: 2/1/8, Rules tools 37: 2/16/19)에서 production lock graph에 critical 두 패키지가 남아 있다. dependency 변경 없이 결과와 도달성 제한을 handoff/compatibility 문서에 기록했다. 운영 배포 전 별도 보안 검토가 필요하다.
+- 통합 worktree에는 main 원본 사용자 문서가 반영됐고 main은 아직 변경하지 않았다. 다음은 integration 문서 커밋·push, 조건 충족 시 fast-forward main push, 마지막으로 정확한 두 tracked 문서만 로컬 main에서 동기화하는 것이다. `period-delete-blocked`, 학교 scope 제한, IAM HOLD와 운영 배포 금지를 유지한다.
 
 ## 2026-11-15 공지·일정 중복 생성 수정 및 검증
 
