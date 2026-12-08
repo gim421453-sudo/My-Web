@@ -163,4 +163,4 @@ PC 검증: npm test/typecheck 및 demo 기본 main/admin build, release gate 33/
 
 - `MANUAL_REQUIRED`: 실제 스마트폰/태블릿, 스크린리더, Chromium 이외 브라우저, 실물 프린터 및 모든 페이지 분할의 시각 확인. Browser의 PDF 흐름은 물리 기기 검사를 대체하지 않는다.
 - 미검증 조합: 저장 중 실제 UI 로그아웃·membership 전환, token expiry, reconnect flapping, 이전 요청의 지연 reject, 모든 legacy notice/timetable schema 및 상세 정렬 parity. 자동검증 통과를 모든 경합의 증명으로 일반화하지 않는다.
-- 코드 branch는 자동 회귀 기준 통합 준비 상태이며 GitHub main 통합은 별도 integration worktree에서 사용자 문서까지 대조한 뒤 수행한다. 운영 배포는 이 승인에 포함되지 않는다. 이 문서는 설계 및 handoff이며 NEXT-01/02/03 구현 승인 문서가 아니다.
+- 개발 결과와 main 사용자 문서 변경은 `codex/integrate-app-next-parity-final`에서 검증 후 정상 fast-forward로 main에 반영했고 local main도 sync했다. 운영 배포는 이 승인에 포함되지 않는다. 이 문서는 설계 및 handoff이며 NEXT-01/02/03 구현 승인 문서가 아니다.

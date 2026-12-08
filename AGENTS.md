@@ -6,14 +6,14 @@
 - 앱 실행으로 Firebase 연결을 확인하는 단계는 사용자 확인 대기 중이다. 작업 시작 당시 Git 작업은 하지 않았다. 이후 최종 통합 상태는 아래 최신 기록을 따른다.
 - 참고: 위 HANDOFF.md의 '작업 폴더' 경로(C:\Users\USER\Documents\My Web)는 이전 전 PC 기록이라 현재와 다르다.
 
-## 2026-12-08 App Next 안정화 최종 검증
+## 2026-12-08 App Next 안정화 종료 및 MAIN 통합 완료
 
-- 재개 기준 `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`. 구현 및 문서는 feature commit `ecebfaf86c697da133e8b1fdae8009c6930834b8`에 담아 원격 branch와 일치시켰다.
-- App Next 공지·일정 CRUD 및 시간표 관리/row editor의 오래된 비동기 응답이 변경된 context의 목록·메시지·busy 상태를 수정하지 않도록 guard를 보강했다. context 10/10, idempotency 21/21, management 8/8, row CRUD 10/10. Legacy 일정 projection은 읽기 전용 별칭·날짜/시간 정규화와 지원 불가 편집 차단을 적용했으며 app.js cache는 167이다.
-- feature 최종 검사 PASS: root test, typecheck, main/admin demo build, release gate 33/33, manifest/predeploy 각 18/18, Browser 35/35, Functions Node 22 559/559 + integration 11 flows, active Rules 171/171, configured/candidate Rules 39/39, mixed projection 및 민감정보 추가행 검사. Emulator는 demo/loopback이었다.
-- 통합 branch `codex/integrate-app-next-parity-final`은 origin/main `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`에서 feature를 fast-forward했다. main의 사용자 `AGENTS.md`/CURRENT_HANDOFF 변경 및 ignored `CLOUD_HANDOFF.md`/`CLAUDE.md.mainpc-old`는 전용 backup과 SHA-256 일치 확인 후 통합 worktree의 두 tracked 문서에 보존했다. 통합 worktree 회귀도 build/admin, root test/typecheck, 핵심 gate 33/33, manifest/predeploy 18/18, idempotency 21/21, context 10/10, management 8/8, row 10/10, mixed projection 및 Browser 재실행 35/35 PASS다. 첫 Browser 실행은 login setup timeout 1건(34/35), 동일 suite 재실행에서 35/35로 통과했으며 원인은 미확정이다.
-- 최신 감사 결과(root 38: critical 2/high 18/moderate 18, production 14: 2/7/5, Functions 11: 2/1/8, Rules tools 37: 2/16/19)에서 production lock graph에 critical 두 패키지가 남아 있다. dependency 변경 없이 결과와 도달성 제한을 handoff/compatibility 문서에 기록했다. 운영 배포 전 별도 보안 검토가 필요하다.
-- 통합 worktree에는 main 원본 사용자 문서가 반영됐고 main은 아직 변경하지 않았다. 다음은 integration 문서 커밋·push, 조건 충족 시 fast-forward main push, 마지막으로 정확한 두 tracked 문서만 로컬 main에서 동기화하는 것이다. `period-delete-blocked`, 학교 scope 제한, IAM HOLD와 운영 배포 금지를 유지한다.
+- 최종 통합 branch `codex/integrate-app-next-parity-final`; 통합 commit `84ee72005b707e0cf06821fc83e3788069313098`. 작업 feature `codex/feat-app-next-parity-hardening` commit `ecebfaf86c697da133e8b1fdae8009c6930834b8`는 원격과 일치했다. 최종 main push는 정상 fast-forward였고, push 후 local main과 origin/main이 동일했다. 사용자 main 문서 2개는 original backup/SHA 확인 후 통합 commit에 포함했으며 ignored 문서 2개는 미추적 그대로 보존했다.
+- App Next 공지·일정 CRUD 및 시간표 관리/row editor의 오래된 비동기 응답이 바뀐 session/workspace/role/mode/target 화면의 목록·메시지·busy 상태를 갱신하지 않도록 guard를 보강했다. context 10/10, idempotency 21/21, management 8/8, row CRUD 10/10. Legacy 일정 읽기 전용 projection은 별칭·Date/Timestamp를 표시·검색·날짜 필터·보고서에 적용하고 unknown field를 보존하며 미지원 mixed 편집을 차단한다. `app.js` cache 167.
+- feature 최종 자동검증 PASS: `npm test`, typecheck, demo main/admin build, release 33/33, manifest/predeploy 18/18, Browser 35/35, Functions Node 22 559/559 및 demo integration 11 flows, active Rules 171/171, configured/candidate Rules 39/39, mixed projection, 민감정보 추가행 scan, diff check. 통합 worktree 재검증도 main/admin build, root tests/typecheck, gates, focused suites 및 Browser rerun 35/35 PASS다. 첫 통합 Browser run은 login setup timeout 1건(34/35) 이후 같은 suite 재실행에서 35/35로 통과했으며 원인은 미확정이다.
+- 최신 npm audit은 root 38(critical 2/high 18/moderate 18), production 14(2/7/5), Functions 11(2/1/8), Rules tools 37(2/16/19)이다. `cross-spawn@7.0.6`, `websocket-driver@0.7.5` critical lockfile 결과는 남아 있다. 생성 Browser bundles/source에서 코드 도달성은 찾지 못했지만 production audit findings는 미해결이므로 운영 배포 전 별도 보안 review가 필요하다. 이 Batch에서 manifest/lockfile 변경은 0이다.
+- `period-delete-blocked`, school scope 제한 및 IAM HOLD를 유지한다. 실제 모바일·스크린리더·다른 브라우저·실물 인쇄 QA는 `MANUAL_REQUIRED`. 운영 Firebase 접근·데이터 수정·migration·Rules/Functions/IAM 변경·배포는 하지 않았다.
+- 후속 설계 단계: `NEXT-01_TIMETABLE_REFERENTIAL_INTEGRITY`, `NEXT-02_SCHOOL_SCOPE_ENFORCEMENT`, `NEXT-03_DEPENDENCY_SECURITY_REMEDIATION`. Cross-device readiness: `READY_WITH_WARNINGS`. 최신 SHA는 이 handoff 변경을 포함한 Git refs로 확인한다.
 
 ## 2026-11-15 공지·일정 중복 생성 수정 및 검증
 
