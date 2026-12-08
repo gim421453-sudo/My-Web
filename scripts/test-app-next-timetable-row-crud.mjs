@@ -199,7 +199,10 @@ export function timetableRowCrudTests(load = pureLoader, projectRoot = root) {
       assert.doesNotMatch(service, /transaction\.(set|update|delete)\((setRef|settingsRef|workspaceRef)/);
       assert.doesNotMatch(service, /collection\([^\n]*"(programs|students|attendance)"/);
       assert.match(service, /transaction.update\(rowRef/); assert.match(service, /transaction.delete\(rowRef\)/);
-      assert.match(editor, /pending.current = true/); assert.match(editor, /if \(!await onConfirmed\(\)\)/);
+      assert.match(editor, /pending.current = true/);
+      assert.match(editor, /runAppNextManagementOperation/);
+      assert.match(editor, /generation.current !== operationVersion/);
+      assert.match(editor, /if \(!outcome.listConfirmed\)/);
       assert.match(component, /RequireWorkspaceRole allowedRoles=\{TIMETABLE_ROW_WRITE_ROLES\}/);
     }],
   ];

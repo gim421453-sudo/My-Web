@@ -25,6 +25,7 @@ import {
   deleteAppNextWorkspaceNotice,
   updateAppNextWorkspaceNotice,
 } from "./appNextWorkspaceNoticeCrudService";
+import { runAppNextManagementOperation } from "./appNextManagementOperation";
 
 interface AppNextWorkspaceNoticeCrudProps {
   workspaceId: string;
@@ -44,12 +45,25 @@ export function AppNextWorkspaceNoticeCrud({
   const identityRef = useRef(identity);
   identityRef.current = identity;
   const inFlight = useRef(false);
-  useEffect(() => { identityRef.current = identity; return () => { if (identityRef.current === identity) identityRef.current = ""; }; }, [identity]);
+  const operationVersion = useRef(0);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  useEffect(() => {
+    operationVersion.current += 1;
+    inFlight.current = false;
+    setDraft(EMPTY_DRAFT);
+    setEditingNoticeId(null);
+    setBusy(false);
+    setMessage("");
+    setErrorMessage("");
+    return () => {
+      operationVersion.current += 1;
+      if (identityRef.current === identity) identityRef.current = "";
+    };
+  }, [identity]);
 
   const policy = useMemo(
     () => appNextWorkspaceNoticeWritePolicy({ phase, session }),
@@ -94,41 +108,49 @@ export function AppNextWorkspaceNoticeCrud({
 
     const action = editingNoticeId ? "update" : "create";
     inFlight.current = true;
+    const version = ++operationVersion.current;
+    const isCurrent = () => identityRef.current === identity && operationVersion.current === version;
     setBusy(true);
     recordAppNextNoticeWriteAttempt(action);
     setErrorMessage("");
     setMessage("Firestore 서버에 저장하고 있습니다.");
     try {
       const input = { phase, session, workspaceId, ...draft };
-      if (editingNoticeId) {
-        await updateAppNextWorkspaceNotice({ ...input, noticeId: editingNoticeId });
-      } else {
-        await performAppNextCreate({ kind: "notice", uid: session.uid, workspaceId,
-          draft: { title: draft.title.trim(), content: draft.content.trim() },
-          isCurrent: () => identityRef.current === identity,
-          write: (operationId) => createAppNextWorkspaceNotice({ ...input, operationId }) });
-      }
-      if (identityRef.current !== identity) return;
+      const outcome = await runAppNextManagementOperation({
+        isCurrent,
+        action: async () => {
+          if (editingNoticeId) {
+            await updateAppNextWorkspaceNotice({ ...input, noticeId: editingNoticeId });
+          } else {
+            await performAppNextCreate({ kind: "notice", uid: session.uid, workspaceId,
+              draft: { title: draft.title.trim(), content: draft.content.trim() },
+              isCurrent,
+              write: (operationId) => createAppNextWorkspaceNotice({ ...input, operationId }) });
+          }
+        },
+        confirmList: onServerConfirmed,
+      });
+      if (!outcome.current) return;
       recordAppNextNoticeWriteResult(action, "server-confirmed", true);
       setEditingNoticeId(null);
       setDraft(EMPTY_DRAFT);
-      const refreshed = await onServerConfirmed();
-      if (identityRef.current !== identity) return;
-      setMessage(refreshed
+      setMessage(outcome.listConfirmed
         ? `공지 ${action === "create" ? "등록" : "수정"}을 서버에서 확인했습니다.`
         : "저장 응답은 서버에서 확인했지만 목록 새로고침에 실패했습니다. 서버 조회를 다시 실행해 주세요.");
       setEditingNoticeId(null);
       setDraft(EMPTY_DRAFT);
     } catch (error) {
-      if (identityRef.current !== identity) return;
+      if (!isCurrent()) return;
       const code = String((error as { code?: unknown })?.code ?? "write-failed")
         .replace(/^firestore\//, "");
       recordAppNextNoticeWriteResult(action, code, false);
       setMessage("");
       if (identityRef.current === identity) setErrorMessage(appNextCreateErrorMessage(error) || (action === "create" && !(error as { definiteCreateRejection?: boolean })?.definiteCreateRejection ? "등록 결과를 확인하지 못했습니다. 이전과 같은 내용을 입력해 다시 확인해 주세요." : appNextWorkspaceNoticeWriteErrorMessage(error, action)));
     } finally {
-      inFlight.current = false;
-      if (identityRef.current === identity) setBusy(false);
+      if (operationVersion.current === version && identityRef.current === identity) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
 
@@ -136,17 +158,21 @@ export function AppNextWorkspaceNoticeCrud({
     if (busy || inFlight.current || !session || !window.confirm(`'${notice.title}' 공지를 삭제할까요?`)) return;
 
     inFlight.current = true;
+    const version = ++operationVersion.current;
+    const isCurrent = () => identityRef.current === identity && operationVersion.current === version;
     setBusy(true);
     recordAppNextNoticeWriteAttempt("delete");
     setMessage("Firestore 서버에 삭제를 요청하고 있습니다.");
     setErrorMessage("");
     try {
-      await deleteAppNextWorkspaceNotice({ phase, session, workspaceId, noticeId: notice.id });
-      if (identityRef.current !== identity) return;
+      const outcome = await runAppNextManagementOperation({
+        isCurrent,
+        action: () => deleteAppNextWorkspaceNotice({ phase, session, workspaceId, noticeId: notice.id }),
+        confirmList: onServerConfirmed,
+      });
+      if (!outcome.current) return;
       recordAppNextNoticeWriteResult("delete", "server-confirmed", true);
-      const refreshed = await onServerConfirmed();
-      if (identityRef.current !== identity) return;
-      setMessage(refreshed
+      setMessage(outcome.listConfirmed
         ? "공지 삭제를 서버에서 확인했습니다."
         : "삭제 응답은 서버에서 확인했지만 목록 새로고침에 실패했습니다. 서버 조회를 다시 실행해 주세요.");
       if (editingNoticeId === notice.id) {
@@ -154,15 +180,17 @@ export function AppNextWorkspaceNoticeCrud({
         setDraft(EMPTY_DRAFT);
       }
     } catch (error) {
-      if (identityRef.current !== identity) return;
+      if (!isCurrent()) return;
       const code = String((error as { code?: unknown })?.code ?? "write-failed")
         .replace(/^firestore\//, "");
       recordAppNextNoticeWriteResult("delete", code, false);
       setMessage("");
       setErrorMessage(appNextWorkspaceNoticeWriteErrorMessage(error, "delete"));
     } finally {
-      inFlight.current = false;
-      if (identityRef.current === identity) setBusy(false);
+      if (operationVersion.current === version && identityRef.current === identity) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
 

@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "../auth/useAuth";
 import { createAppNextTimetableRow, updateAppNextTimetableRow, deleteAppNextTimetableRow } from "./appNextTimetableRowCrudService";
 import { timetableRowErrorMessage, timetableRowWritePolicy, validateTimetableRowDraft, EMPTY_TIMETABLE_ROW_DRAFT, type TimetableRowTarget } from "./appNextTimetableRowCrudUtils";
 import { recordAppNextTimetableWrite } from "./appNextDiagnostics";
+import { runAppNextManagementOperation } from "./appNextManagementOperation";
 
 export interface TimetableEditorSelection { target: TimetableRowTarget; row: Record<string, unknown> | null }
 
@@ -24,30 +25,65 @@ export function AppNextTimetableRowEditor({ workspaceId, operationMode, selectio
   const [completed, setCompleted] = useState(false);
   const editing = Boolean(selection.target.rowId);
   const allowed = !completed && (editing ? policy.canUpdate : policy.canCreate);
+  const contextIdentity = JSON.stringify([phase, session?.uid, session?.status, session?.currentWorkspaceId,
+    session?.currentWorkspaceRole, session?.globalRole, session?.isSystemOwner, workspaceId, operationMode,
+    selection.target.setId, selection.target.day, selection.target.period, selection.target.rowId]);
+  const identityRef = useRef(contextIdentity);
+  identityRef.current = contextIdentity;
+  const generation = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      generation.current += 1;
+      pending.current = false;
+      onBusy(false);
+    };
+  }, [onBusy]);
+  useEffect(() => {
+    generation.current += 1;
+    pending.current = false;
+    setBusy(false);
+    setMessage("");
+    setError("");
+    onBusy(false);
+  }, [contextIdentity, onBusy]);
 
   async function mutate(remove = false) {
     if (pending.current || !allowed || (remove && !policy.canDelete)) return;
     if (remove && !window.confirm(`'${draft.subject}' 수업 한 개를 삭제할까요?`)) return;
     const invalid = remove ? null : validateTimetableRowDraft(draft);
     if (invalid) { setError(invalid); return; }
+    const operationVersion = ++generation.current;
+    const operationContext = contextIdentity;
     pending.current = true; setBusy(true); onBusy(true); setError("");
     setMessage(remove ? "수업 삭제 및 서버 확인 중입니다." : "수업 저장 및 서버 확인 중입니다.");
     recordAppNextTimetableWrite("pending");
     try {
       const input = { phase, session, workspaceId, ...selection.target, ...draft };
-      if (remove) await deleteAppNextTimetableRow(input);
-      else if (editing) await updateAppNextTimetableRow(input);
-      else await createAppNextTimetableRow(input);
-      setMessage("서버 목록 확인 중입니다.");
-      if (!await onConfirmed()) throw Object.assign(new Error("Refresh did not confirm the row list."), { code: "app-next-write-unconfirmed" });
+      const outcome = await runAppNextManagementOperation({
+        isCurrent: () => mounted.current && identityRef.current === operationContext && generation.current === operationVersion,
+        action: async () => {
+          if (remove) await deleteAppNextTimetableRow(input);
+          else if (editing) await updateAppNextTimetableRow(input);
+          else await createAppNextTimetableRow(input);
+        },
+        confirmList: onConfirmed,
+      });
+      if (!outcome.current || !mounted.current || identityRef.current !== operationContext || generation.current !== operationVersion) return;
+      if (!outcome.listConfirmed) throw Object.assign(new Error("Refresh did not confirm the row list."), { code: "app-next-write-unconfirmed" });
       recordAppNextTimetableWrite("server-confirmed");
       setCompleted(true);
       setMessage(`수업 ${remove ? "삭제를" : editing ? "수정을" : "등록을"} 서버에서 확인했습니다.`);
       if (remove) setDraft({ ...EMPTY_TIMETABLE_ROW_DRAFT });
     } catch (cause) {
+      if (!mounted.current || identityRef.current !== operationContext || generation.current !== operationVersion) return;
       recordAppNextTimetableWrite("failed"); setMessage(""); setError(timetableRowErrorMessage(cause));
     } finally {
-      pending.current = false; setBusy(false); onBusy(false);
+      if (generation.current === operationVersion && mounted.current && identityRef.current === operationContext) {
+        pending.current = false; setBusy(false); onBusy(false);
+      }
     }
   }
 

@@ -10,6 +10,9 @@ All notable release-relevant changes to this project should be documented here.
 
 ## Unreleased
 
+- App Next 공지·일정·시간표의 context 전환 뒤 오래된 비동기 응답이 새 화면 상태를 바꾸지 않도록 격리하고, 운영 일정의 혼합 legacy 필드 표시·검색·필터·보고서 호환성을 보완했습니다.
+
+
 - 공지·일정 생성의 확인 실패 뒤 재시도에서 보존된 같은 요청 ID와 원자적 생성으로 중복과 덮어쓰기를 막습니다. 원문은 브라우저에 저장하지 않습니다.
 - 시간표 관리에서 잘못된 날짜 형식이 예외로 화면을 중단하지 않도록 처리합니다.
 
@@ -39,6 +42,9 @@ All notable release-relevant changes to this project should be documented here.
 - canonical `systemOwners/{uid}` 문서가 없는 사용자의 `users.globalRole` 승격을 거부하고, 접근이 거부된 선택적 레거시 membership 진단이 canonical 인증 세션을 중단시키지 않도록 보정했습니다.
 
 ### 버그 수정
+
+- 공지·일정 CRUD와 시간표 관리/수업 변경 중 계정·워크스페이스·역할이 바뀌거나 화면이 닫히면 이전 응답이 새 화면의 목록 확인·완료 메시지·선택·busy 상태를 갱신하지 않도록 요청 세대와 컨텍스트를 확인합니다.
+- 운영 일정 표·보고서는 구형 제목·날짜/시간·설명 표현을 표시·검색·날짜 필터링할 때만 정규화하고 원본 문서는 바꾸지 않습니다. 지원하지 않는 mixed schema의 수정은 막습니다. legacy app.js 캐시 버전은 167입니다.
 
 - 닫힌 모바일 사이드바의 화면 가림·키보드 접근을 차단하고 Escape 닫기와 메뉴 버튼 포커스 복귀를 추가했습니다.
 - legacy 일정 표·보고서 내보내기의 name/startAt/description 별칭을 원본 저장 변경 없이 표시하도록 보완했습니다. app.js 캐시는 165로 갱신했습니다.

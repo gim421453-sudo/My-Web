@@ -39628,13 +39628,98 @@ function scheduleDisplayRowV165(row) {
   if (!text(result.memo)) result.memo = text(row.description);
   return result;
 }
+function scheduleDatePartsV166(value) {
+  let date = null;
+  if (typeof value === "string") {
+    const text = value.trim();
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (dateOnly) {
+      const year = Number(dateOnly[1]), month = Number(dateOnly[2]), day = Number(dateOnly[3]);
+      const local = new Date(year, month - 1, day);
+      if (local.getFullYear() === year && local.getMonth() === month - 1 && local.getDate() === day) date = local;
+    } else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/.test(text)) {
+      const parsed = new Date(text);
+      if (Number.isFinite(parsed.getTime())) date = parsed;
+    }
+  } else if (value instanceof Date && Number.isFinite(value.getTime())) date = new Date(value.getTime());
+  else if (value && typeof value === "object" && typeof value.toDate === "function") {
+    try {
+      const parsed = value.toDate();
+      if (parsed instanceof Date && Number.isFinite(parsed.getTime())) date = new Date(parsed.getTime());
+    } catch { /* unsupported legacy timestamp; keep it out of the projected value */ }
+  }
+  if (!date) return null;
+  const pad = (part) => String(part).padStart(2, "0");
+  return { date: `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`, time: `${pad(date.getHours())}:${pad(date.getMinutes())}` };
+}
+function scheduleDisplayRowV166(row) {
+  const result = scheduleDisplayRowV165(row);
+  const pick = (...values) => values.find((value) => value !== undefined && value !== null && value !== "");
+  const start = scheduleDatePartsV166(pick(row.startAt, row.startsAt, row.startDateTime, row.start_datetime));
+  const end = scheduleDatePartsV166(pick(row.endAt, row.endsAt, row.endDateTime, row.end_datetime));
+  if (!String(result.title || "").trim()) result.title = typeof row.name === "string" ? row.name.trim() : "";
+  if (!String(result.date || "").trim()) {
+    const date = scheduleDatePartsV166(pick(row.scheduleDate, row.startDate, row.start_date, row.date));
+    result.date = date?.date || start?.date || "";
+  }
+  if (!String(result.start_time || "").trim()) {
+    const value = pick(row.startTime, row.timeStart, row.start);
+    const time = scheduleDatePartsV166(value);
+    result.start_time = scheduleClockV166(value) || time?.time || start?.time || "";
+  }
+  if (!String(result.end_time || "").trim()) {
+    const value = pick(row.endTime, row.timeEnd, row.end);
+    const time = scheduleDatePartsV166(value);
+    result.end_time = scheduleClockV166(value) || time?.time || end?.time || "";
+  }
+  if (!String(result.memo || "").trim()) result.memo = typeof row.description === "string" ? row.description.trim() : "";
+  return result;
+}
+function scheduleMatchesFiltersV166(row, filters = {}, query = "") {
+  const display = scheduleDisplayRowV166(row);
+  const normalizedQuery = String(query || "").trim().toLowerCase();
+  if (normalizedQuery && !JSON.stringify(display).toLowerCase().includes(normalizedQuery)) return false;
+  return Object.entries(filters).every(([field, value]) => !value || String(display[field] || "").includes(String(value)));
+}
+function scheduleDateFilterOptionsV166(rows) {
+  return [...new Set((rows || []).map((row) => scheduleDisplayRowV166(row).date)
+    .filter((value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))))]
+    .sort((left, right) => left.localeCompare(right));
+}
+function scheduleClockV166(value) {
+  if (typeof value !== "string") return "";
+  const match = /^(\d{2}):(\d{2})$/.exec(value.trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return "";
+  return `${match[1]}:${match[2]}`;
+}
+function scheduleCanEditV166(row) {
+  const aliases = ["startAt", "startsAt", "startDateTime", "start_datetime", "endAt", "endsAt", "endDateTime", "end_datetime", "startTime", "endTime", "timeStart", "timeEnd", "start", "end"];
+  return Boolean(row && typeof row.title === "string" && typeof row.date === "string" && !aliases.some((field) => row[field] !== undefined));
+}
+const filterOptionsBeforeParityV166 = filterOptionsV88;
+filterOptionsV88 = function filterOptionsParityV166(key, field) {
+  if (key === "schedules" && field === "date") return scheduleDateFilterOptionsV166(store.schedules || []);
+  return filterOptionsBeforeParityV166(key, field);
+};
+const filteredRowsBeforeParityV166 = filteredRowsV7;
+filteredRowsV7 = function filteredRowsParityV166(key) {
+  if (key !== "schedules") return filteredRowsBeforeParityV166(key);
+  const filters = Object.fromEntries(filterFieldsForV7(key).map((field) => [field, sessionStorage.getItem(`filter:${key}:${field}`) || ""]));
+  return (store.schedules || []).filter((row) => scheduleMatchesFiltersV166(row, filters, globalSearch.value));
+};
 const tableBeforeParityV165 = tableV7;
 tableV7 = function tableParityV165(key, rows) {
-  return tableBeforeParityV165(key, key === "schedules" ? rows.map(scheduleDisplayRowV165) : rows);
+  const table = tableBeforeParityV165(key, key === "schedules" ? rows.map(scheduleDisplayRowV166) : rows);
+  if (key === "schedules") table.querySelectorAll("tbody tr").forEach((tr, index) => {
+    if (scheduleCanEditV166(rows[index])) return;
+    const edit = [...tr.querySelectorAll("button")].find((button) => /^(수정|수정 요청)$/.test(button.textContent.trim()));
+    if (edit) { edit.disabled = true; edit.title = "이 legacy 일정 형식은 안전한 편집을 지원하지 않습니다."; }
+  });
+  return table;
 };
 const reportBeforeParityV165 = downloadReportV5;
 downloadReportV5 = function reportParityV165(key, rows = store[key] || []) {
-  return reportBeforeParityV165(key, key === "schedules" ? rows.map(scheduleDisplayRowV165) : rows);
+  return reportBeforeParityV165(key, key === "schedules" ? rows.map(scheduleDisplayRowV166) : rows);
 };
 
 (() => {

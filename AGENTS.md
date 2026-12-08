@@ -1,3 +1,12 @@
+## 2026-12-08 App Next 안정화 최종 검증
+
+- 현재 검증 기준은 `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`이다. 기존 중복 생성 방지와 App Next 요청 식별·재연결 구현을 재사용하고, 공지·일정·시간표 management/row의 이전 context 응답이 새 화면 메시지·목록·busy 상태를 변경하지 못하도록 guard를 보강했다. context 10/10, idempotency 21/21, management 8/8, row CRUD 10/10.
+- Legacy 일정 projection은 별칭·Date/Timestamp를 표시·검색·날짜 필터·보고서에서만 정규화한다. 원본과 unknown field를 유지하고 지원하지 않는 mixed schema 편집을 차단한다. `app.js` cache 167.
+- 최종 자동검증 PASS: `npm test`, typecheck, demo `npm run build`/`build:admin`, release gate 33/33, manifest 및 사전 배포 gate 18/18, Browser 35/35, Functions Node 22 단위 559/559 및 demo Emulator 통합 11개 흐름, active Rules 171/171, configured/candidate Rules 39/39, mixed projection, `git diff --check` 및 민감정보 추가행 검사. Emulator는 demo project/loopback 전용이다.
+- 최신 npm 감사(2026-12-08): root 38(critical 2/high 18/moderate 18), production 14(critical 2/high 7/moderate 5), Functions 11(critical 2/high 1/moderate 8), Rules 도구 37(critical 2/high 16/moderate 19). critical lockfile 항목은 `cross-spawn@7.0.6` 및 `websocket-driver@0.7.5`; advisory는 각각 GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f 및 GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv 등을 포함한다. `npm audit`는 finding으로 종료 코드 1이며 dependencies/lockfiles는 변경하지 않았다. 소스 및 생성 Browser bundle에서 이 두 패키지 코드/경로는 발견되지 않았으나 production lockfile 감사 결과는 남아 있어 배포 전 별도 보안 검토가 필요하다.
+- 빌드 설정, 기존 `dist`/`dist-admin`, `functions/lib`는 실행 전 보존하고 실행 산출물 분리 후 원래 SHA 집합과 복원 여부를 확인했다. 필수 테스트 때문에 Functions/Rules 도구의 로컬 `node_modules`만 현재 lockfile대로 설치했으며 manifest/lockfile diff는 없다. 결과 로그·감사 JSON은 `tmp/batch-final-20261208` 아래에 보존한다.
+- 안전 제약 유지: 교시 삭제 `period-delete-blocked`, 학교 scope 제한, IAM HOLD. 실기기·스크린리더·다른 브라우저·실물 프린터는 `MANUAL_REQUIRED`. 운영 Firebase, migration, Rules/Functions 변경, IAM 변경, 배포는 하지 않았다. 의존성 critical 결과는 별도 remediation에서 지원 버전·실제 도달성·회귀를 검증한다.
+
 ## 2026-11-15 공지·일정 중복 생성 수정 및 검증
 
 - 작업 브랜치 `codex/feat-app-next-parity-hardening` 기준 `c6f60501f3e0effb9f43cec5f243730a0c9de765`. main 기준 `cda1f1de2d18b835a4aa8dd92afba9271f28e3b2`. 이전 인계와 미커밋 문서·viewport 검사는 보존했다.

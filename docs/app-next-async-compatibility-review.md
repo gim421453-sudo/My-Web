@@ -1,6 +1,6 @@
 # App Next 비동기 검증 및 의존성 후속 계획
 
-## 재현된 통합 차단 결함
+## 과거 생성 경합 진단 (이후 수정 및 검증 완료)
 
 제어된 가짜 Firestore에서 실제 서비스 코드를 호출했다. 일정과 공지는 서버 쓰기 성공 후 확인 읽기가 실패하면 호출자에게 오류를 반환한다. 같은 내용을 다시 생성하면 새 문서 ID가 발급되어 두 문서가 생성된다. 일정은 쓰기 자체의 거부 시 문서가 생성되지 않는 경우도 별도로 확인했다. 진단 스크립트는 `tmp/pc-parity-validation-1d27abe9/async-schedule-diagnostic.cjs`, `async-notice-diagnostic.cjs`에 보존했다. 실제 네트워크나 운영 데이터는 사용하지 않았다.
 
@@ -13,9 +13,9 @@
 - [ ] Chrome 외 브라우저에서 긴 공지 및 일정·시간표 인쇄 미리보기 확인
 - [ ] 실물 프린터로 A4 가로·세로 여백·잘림·페이지 나눔 확인
 
-## 감사 해석
+## 2026-11-15 상세 감사 기록 (과거)
 
-아래 내용은 이전 PC 작업에서 보존한 npm audit JSON을 재분석한 결과이며 새 네트워크 감사가 아니다. 동일 패키지는 환경 사이 중복 집계된다. P1은 높은 심각도의 운영 의존성 후보, P2는 그 외이며 실제 도달 가능성은 미확인이다. P0으로 확정된 항목은 없다. npm의 수정 제안은 호환성이 검증된 권장안이 아니다. 별도 작업에서 advisory와 현재 지원 버전을 다시 확인하고 기능·Rules·Emulator 회귀를 거쳐 단계적으로 갱신한다. 자동 강제 업데이트는 금지한다.
+다음 표는 2026-11-15 당시 자료다. 최신 결과와 혼동하지 않는다. 동일 패키지는 환경 사이 중복 집계된다. P1은 높은 심각도의 운영 의존성 후보, P2는 그 외이며 실제 도달 가능성은 미확인이다. P0으로 확정된 항목은 없다. npm의 수정 제안은 호환성이 검증된 권장안이 아니다. 별도 작업에서 advisory와 현재 지원 버전을 다시 확인하고 기능·Rules·Emulator 회귀를 거쳐 단계적으로 갱신한다. 자동 강제 업데이트는 금지한다.
 
 ### 루트
 
@@ -122,3 +122,45 @@
 PC 검증: npm test/typecheck 및 demo 기본 main/admin build, release gate 33/33, manifest 및 사전 배포 gate 각 18/18, Functions 559/559 및 demo 통합 11개, active Rules 171/171, configured/candidate Rules 39/39, 새 transaction Rules 4/4, Browser 35/35, 생성 멱등성 결정적 검사 21/21, 시간표 관리 6/6 통과. 실제 Browser 새로고침 복구 검사는 서버 쓰기 뒤 테스트에서 확인 실패를 모사했고, 실제 서비스의 `getDocFromServer` 실패는 제어된 가짜 SDK에서 별도 재현했다. 첫 전체 재시도 중 legacy 탐색과 로그인 초기화 시간 초과가 각 한 번 있었으며 이후 통과했고 원인은 확정되지 않았다.
 
 기존 저장소가 삭제되거나 다른 기기에서 같은 작업을 다시 입력하면 서버 측 멱등성 키가 없으므로 중복을 완전히 방지할 수 없다. Web Locks·저장소가 없으면 안전하게 생성을 차단한다. 페이지 새로고침 후 저장되지 않은 원문을 같은 내용으로 다시 입력해야 하며, 역할 변경·logout·workspace 전환의 늦은 응답은 제어된 helper 수준으로 검증했다. 실제 네트워크 저장 중 단절·전환 전체 조합, 구형 schema 전체 조합 및 실기기·스크린리더·실물 인쇄는 여전히 추가 검증이 필요하다. A4 가로·세로의 긴 공지 PDF는 demo 출력을 시각 확인했다.
+## 2026-12-08 App Next 안정화 최종 결과 및 후속 설계
+
+### 현재 검증 결과
+
+- 시작 기준: `codex/feat-app-next-parity-hardening`, HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`; feature tree는 시작 시 clean이고 해당 remote ref와 일치했다. main의 미커밋 사용자 문서는 별도 backup과 SHA-256으로 보존했다.
+- 기존 공지·일정 생성 idempotency 21/21 및 요청 단위 저장·서버 확인을 재사용했다. 저장 확인 실패 뒤 동일 요청 ID 재시도, 덮어쓰기 차단, 요청 범위 격리 및 새로고침 보류 ID를 테스트한다. 브라우저 저장소 삭제·다른 기기에서 동일 요청을 서버가 알아보지는 않는다.
+- 공지·일정 CRUD와 시간표 management/row editor의 비동기 완료·목록 확인·`finally`에 identity/generation guard를 적용했다. context 10/10, management 8/8, row CRUD 10/10. 구형 요청은 다른 계정·workspace·역할의 draft, 메시지, 목록, busy 상태를 수정하지 않는다. 전달된 Firestore write 취소를 보장하지 않는다.
+- Legacy 일정은 이름·날짜/시각·description alias와 JS Date/Firestore Timestamp를 읽기 전용 projection으로 표·검색·날짜 필터·보고서에 반영한다. canonical 값 우선, unknown fields와 원본 보존, 미지원 mixed 편집 차단을 확인했다. `app.js` cache 167. 모든 공지·시간표 schema, 정렬·상세 전체 parity까지 검증한 것은 아니다.
+- 자동 회귀 PASS: `npm test`, typecheck, demo main/admin build lifecycle, release 33/33, manifest 18/18, predeploy 18/18, idempotency 21/21, context 10/10, management 8/8, row 10/10, Browser 35/35(fail/cancel/skip/todo 0), Functions Node 22 unit 559/559 및 demo Emulator integration 11 flows, active Rules 171/171, configured/candidate Rules 39/39, mixed projection, `git diff --check`. Browser는 60초 offline, 재연결, 역할별 접근, 320/375/390/768/1024/1280 viewport, 인쇄 범위·긴/빈 데이터 흐름을 포함한다. build artifact/config와 `functions/lib`는 실행 전 보존 후 원래 상태 복원을 확인했다.
+- emulator 실행 환경은 demo IDs 및 loopback에 한정한다. Node 22는 로컬 npm cache에 임시 준비했고 Functions/Rules 테스트 dependency는 기존 lockfile 그대로 로컬 `node_modules`에 설치했다. manifest/lockfile은 변경되지 않았다. 로그, JSON audit 자료, 빌드 결과물 및 실행 설정은 `tmp/batch-final-20261208`에 보존한다.
+
+### 2026-12-08 의존성 감사 및 배포 판단
+
+- `registry.npmjs.org` 기본 DNS 확인은 `ENOTFOUND`였으나, 제한된 재시도에서 registry 접근과 4개 scope `npm audit`가 완료됐다. 결과는 root 38 (critical 2/high 18/moderate 18), production-only 14 (2/7/5), Functions 11 (2/1/8), Rules tooling 37 (2/16/19)이다. 명령은 finding으로 종료 코드 1을 반환한다. 수치는 lockfile audit 결과이며 scope 간 중복 집계다.
+- 두 critical lockfile package는 root/Rules 도구의 `cross-spawn@7.0.6` 및 `websocket-driver@0.7.5`다. cross-spawn 관련 IDs: [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh), [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f). websocket-driver 관련 IDs에는 [GHSA-mxfr-rg9v-vp3c](https://github.com/advisories/GHSA-mxfr-rg9v-vp3c), [GHSA-pgmr-8h6h-x8vv](https://github.com/advisories/GHSA-pgmr-8h6h-x8vv)가 포함된다. npm은 `fixAvailable: true`로 표시했으나 안전한 수정 버전·호환성은 이 작업에서 확인하지 않았다.
+- Lock 경로: cross-spawn은 `glob` → optional `foreground-child` 및 dev CLI 경로를 포함하고, websocket-driver는 `faye-websocket` → `@firebase/database` → `firebase` 경로에 있다. 이 작업의 app source, Functions source 및 생성 main/admin JS bundle에서 이 package 식별자/코드는 검색되지 않았다. 따라서 현재 배포 산출물에서 사용 경로는 입증하지 못했지만, production-only audit에도 critical 2건이 남아 있어 운영 배포 전 의존성 도달성·지원 버전 검토 및 별도 보안 sign-off를 요구한다. 이를 악용 불가 또는 무위험으로 해석하지 않는다. 이 상태는 별도 보안 작업의 조사 항목이며 이번 UI 코드가 새로 추가한 의존성 결함은 아니다.
+- 의존성 수정·강제 update·override는 하지 않았다. root/Functions/Rules lockfiles 및 `package.json` diff는 0이다.
+
+### 다음 개발 단계 설계 (실행 미착수)
+
+#### NEXT-01_TIMETABLE_REFERENTIAL_INTEGRITY
+
+- legacy V101–V136 arbitrary row IDs와 App Next deterministic cell ID writer의 공통 계약, period existence check 및 row mutation을 하나의 server transaction 경계로 설계한다.
+- 교시 삭제와 수업 생성 경합·orphan 방지, trusted backend 또는 공통 lock 필요성, Rules에서 가능한 검증의 한계, 기존 row 호환성 및 migration 여부를 비교한다.
+- demo Emulator 경쟁 테스트, 기존 데이터 dry-run, 단계별 활성화와 rollback을 문서화한다. 현재 `period-delete-blocked`를 유지하고 운영 Rules/Functions/migration은 변경하지 않는다.
+
+#### NEXT-02_SCHOOL_SCOPE_ENFORCEMENT
+
+- 학교 workspace·학급·학생·교과·enrollment·교사 배정·membership의 권위 있는 자료와 역할별 권한 계약을 먼저 확정한다.
+- 다른 school/workspace 격리, manager/assigned·unassigned teacher 경계와 forged reference를 Rules 또는 trusted backend에서 검증한다. UI 역할·workspace 선택만으로 권한을 부여하지 않는다.
+- legacy row 읽기 호환성, 단계 rollout/rollback과 Emulator matrix를 준비한다. 학교 scope는 계속 제한하며 기능 활성화는 하지 않는다.
+
+#### NEXT-03_DEPENDENCY_SECURITY_REMEDIATION
+
+- advisory별 직접·간접 경로, production/runtime 도달성, vendor-supported 수정판, breaking change를 package별로 조사한다. audit의 `fixAvailable`만으로 버전을 승인하지 않는다.
+- 별도 branch에서 작은 업데이트 단위, lock delta, Node 22 Functions, Rules, Browser, build 회귀 및 rollback plan을 검증한다. `npm audit fix --force`, 강제 override, 검증 안 된 major downgrade는 사용하지 않는다.
+
+### 남은 수동 QA와 상태
+
+- `MANUAL_REQUIRED`: 실제 스마트폰/태블릿, 스크린리더, Chromium 이외 브라우저, 실물 프린터 및 모든 페이지 분할의 시각 확인. Browser의 PDF 흐름은 물리 기기 검사를 대체하지 않는다.
+- 미검증 조합: 저장 중 실제 UI 로그아웃·membership 전환, token expiry, reconnect flapping, 이전 요청의 지연 reject, 모든 legacy notice/timetable schema 및 상세 정렬 parity. 자동검증 통과를 모든 경합의 증명으로 일반화하지 않는다.
+- 코드 branch는 자동 회귀 기준 통합 준비 상태이며 GitHub main 통합은 별도 integration worktree에서 사용자 문서까지 대조한 뒤 수행한다. 운영 배포는 이 승인에 포함되지 않는다. 이 문서는 설계 및 handoff이며 NEXT-01/02/03 구현 승인 문서가 아니다.

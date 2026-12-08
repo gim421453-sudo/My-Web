@@ -1152,6 +1152,15 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     await page.waitForFunction(() => window.PMNavigationPersistenceDiagnostics?.snapshot()?.restoreCompleted === true);
     await page.locator('#nav button[data-page="schedules"]').click();
     await page.getByText("Followup legacy schedule", { exact: true }).waitFor();
+  const dateFilter = page.locator('.filter-bar-v88 select[data-filter="date"]');
+  await dateFilter.selectOption("2026-11-14");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  const mixedRow = page.getByRole("row").filter({ hasText: "Followup mixed schedule" });
+  await mixedRow.waitFor();
+  assert.equal(await page.getByText("Followup legacy schedule", { exact: true }).count(), 0, "mixed 일정이 투영된 날짜 필터에 반영되어야 합니다.");
+  assert.equal(await mixedRow.getByRole("button", { name: "수정", exact: true }).isDisabled(), true, "지원하지 않는 mixed schema 수정은 fail-closed 해야 합니다.");
+  await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
+  await page.getByText("Followup legacy schedule", { exact: true }).waitFor();
     evidence.observations.legacyMixedTitleCount = await page.getByText("Followup mixed schedule", { exact: true }).count();
     assert.equal(evidence.observations.legacyMixedTitleCount, 1, "Mixed title is visible without rewriting the source document");
     assert.equal((await mixedRef.get()).get("title"), undefined);
@@ -1169,13 +1178,13 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
         await page.waitForFunction(() => document.querySelector(".sidebar").inert === true);
         assert.equal(await page.locator("#menuToggle").evaluate((el) => el === document.activeElement), true);
       }
-      await page.screenshot({ path: path.join(ROOT, `tmp/followup-legacy-${label}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(ROOT, `tmp/context-parity-20261208-legacy-${label}.png`), fullPage: true });
       evidence.observations[`legacy-${label}-overflow`] = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     }
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "보고서 다운로드", exact: true }).click();
     const download = await downloadPromise;
-    const reportPath = path.join(ROOT, "tmp/followup-legacy-report.html");
+    const reportPath = path.join(ROOT, "tmp/context-parity-20261208-legacy-report.html");
     await download.saveAs(reportPath);
     const reportHtml = readFileSync(reportPath, "utf8");
     assert.match(reportHtml, /Followup legacy schedule/);
@@ -1183,7 +1192,7 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     const reportPage = await context.newPage();
     await reportPage.setContent(reportHtml);
     await reportPage.emulateMedia({ media: "print" });
-    await reportPage.pdf({ path: path.join(ROOT, "tmp/followup-legacy.pdf"), format: "A4", printBackground: true });
+    await reportPage.pdf({ path: path.join(ROOT, "tmp/context-parity-20261208-legacy.pdf"), format: "A4", printBackground: true });
     await reportPage.close();
     await context.close();
     ({ context, page } = await createPage());
@@ -1193,7 +1202,7 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     await page.getByText("Followup mixed schedule", { exact: true }).first().waitFor();
     for (const [label, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]]) {
       await page.setViewportSize({ width, height });
-      await page.screenshot({ path: path.join(ROOT, `tmp/followup-next-${label}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(ROOT, `tmp/context-parity-20261208-next-${label}.png`), fullPage: true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       evidence.observations[`next-${label}-overflow`] = overflow;
       assert.equal(overflow, false, `App Next ${label} horizontal overflow`);
@@ -1203,11 +1212,11 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     assert.equal(await page.locator(".app-next-print-report").isVisible(), true);
     assert.equal(await page.locator(".app-next-schedule-crud").isVisible(), false);
     assert.equal(await page.locator(".app-next-print-report").getByText("Followup mixed schedule", { exact: true }).count(), 1);
-    await page.pdf({ path: path.join(ROOT, "tmp/followup-next.pdf"), format: "A4", printBackground: true });
+    await page.pdf({ path: path.join(ROOT, "tmp/context-parity-20261208-next.pdf"), format: "A4", printBackground: true });
   } finally {
     evidence.observations.finalPage = await page.locator("body").innerText().catch(() => "page closed");
-    await page.screenshot({ path: path.join(ROOT, "tmp/followup-final.png"), fullPage: true }).catch(() => {});
-    writeFileSync(path.join(ROOT, "tmp/followup-ui-observations.json"), JSON.stringify(evidence, null, 2));
+    await page.screenshot({ path: path.join(ROOT, "tmp/context-parity-20261208-final.png"), fullPage: true }).catch(() => {});
+    writeFileSync(path.join(ROOT, "tmp/context-parity-20261208-ui-observations.json"), JSON.stringify(evidence, null, 2));
     await context.close(); await legacyRef.delete(); await mixedRef.delete();
   }
 });

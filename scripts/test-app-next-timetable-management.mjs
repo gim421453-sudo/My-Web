@@ -11,6 +11,10 @@ const utilsModule = { exports: {} };
 vm.runInNewContext(ts.transpileModule(readFileSync(utilsFile, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText,
   { module: utilsModule, exports: utilsModule.exports });
 const utils = utilsModule.exports;
+const operationModule = { exports: {} };
+vm.runInNewContext(ts.transpileModule(readFileSync(path.join(root, "src/app-next/appNextManagementOperation.ts"), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText,
+  { module: operationModule, exports: operationModule.exports });
 
 function makeHarness() {
   const cache = new Map();
@@ -124,6 +128,42 @@ test("교시 삭제는 legacy 임의 ID writer 경쟁 상태를 막기 위해 fa
   assert.equal(h.data.has("workspaces/ws/periodTimes/periodTime_set-a_02"), true);
   assert.equal(h.data.get("workspaces/ws/timetableSets/set-a").visiblePeriodCount, 2);
   assert.equal(h.writes.length, writesBeforeDeleteAttempt);
+});
+
+test("시간표 관리의 오래된 쓰기 완료는 새 계정·workspace의 목록 확인으로 이어지지 않는다", async () => {
+  let current = true;
+  let releaseAction;
+  let startedAction;
+  const actionStarted = new Promise((resolve) => { startedAction = resolve; });
+  const actionGate = new Promise((resolve) => { releaseAction = resolve; });
+  let confirmations = 0;
+  const pending = operationModule.exports.runAppNextManagementOperation({
+    isCurrent: () => current,
+    action: async () => { startedAction(); await actionGate; return { id: "created-in-old-workspace" }; },
+    confirmList: async () => { confirmations += 1; return true; },
+  });
+  await actionStarted;
+  current = false;
+  releaseAction();
+  assert.equal((await pending).current, false);
+  assert.equal(confirmations, 0);
+});
+
+test("시간표 관리 목록 확인 중 context가 바뀌면 결과를 새 화면에 확정하지 않는다", async () => {
+  let current = true;
+  let releaseConfirmation;
+  let startedConfirmation;
+  const confirmationStarted = new Promise((resolve) => { startedConfirmation = resolve; });
+  const confirmationGate = new Promise((resolve) => { releaseConfirmation = resolve; });
+  const pending = operationModule.exports.runAppNextManagementOperation({
+    isCurrent: () => current,
+    action: async () => ({ id: "created" }),
+    confirmList: async () => { startedConfirmation(); await confirmationGate; return true; },
+  });
+  await confirmationStarted;
+  current = false;
+  releaseConfirmation();
+  assert.equal((await pending).current, false);
 });
 
 for (const [name, run] of results) { await run(); console.log(`PASS ${name}`); }

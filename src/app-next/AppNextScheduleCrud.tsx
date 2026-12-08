@@ -4,6 +4,7 @@ import { useAuth } from "../auth/useAuth";
 import { createAppNextSchedule, updateAppNextSchedule, deleteAppNextSchedule } from "./appNextScheduleCrudService";
 import { appNextScheduleWritePolicy, appNextScheduleWriteErrorMessage, validateAppNextScheduleDraft, EMPTY_SCHEDULE_DRAFT, SCHEDULE_TYPES, SCHEDULE_STATUSES, SCHEDULE_IMPORTANCE, type AppNextScheduleManagementRecord, type AppNextScheduleDraft } from "./appNextScheduleCrudUtils";
 import { recordAppNextScheduleWriteAttempt, recordAppNextScheduleWriteResult } from "./appNextDiagnostics";
+import { runAppNextManagementOperation } from "./appNextManagementOperation";
 
 export function AppNextScheduleCrud({ workspaceId, records, loading, onServerConfirmed }: {
   workspaceId: string;
@@ -16,13 +17,26 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
   const identity = JSON.stringify([phase, session?.uid, session?.status, workspaceId, session?.currentWorkspaceId, session?.currentWorkspaceRole, session?.globalRole, session?.isSystemOwner]);
   const identityRef = useRef(identity);
   identityRef.current = identity;
-  useEffect(() => { identityRef.current = identity; return () => { if (identityRef.current === identity) identityRef.current = ""; }; }, [identity]);
+  const operationVersion = useRef(0);
   const [draft, setDraft] = useState({ ...EMPTY_SCHEDULE_DRAFT });
   const [editingId, setEditingId] = useState("");
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    operationVersion.current += 1;
+    inFlight.current = false;
+    setDraft({ ...EMPTY_SCHEDULE_DRAFT });
+    setEditingId("");
+    setBusy(false);
+    setMessage("");
+    setError("");
+    return () => {
+      operationVersion.current += 1;
+      if (identityRef.current === identity) identityRef.current = "";
+    };
+  }, [identity]);
   const disabled = busy || loading || !policy.canCreate || policy.workspaceId !== workspaceId;
 
   function selectSchedule(id: string) {
@@ -43,26 +57,32 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
       return;
     }
     inFlight.current = true;
+    const version = ++operationVersion.current;
+    const isCurrent = () => identityRef.current === identity && operationVersion.current === version;
     setBusy(true);
     setError("");
     setMessage("일정을 처리하고 있습니다.");
     recordAppNextScheduleWriteAttempt();
     try {
       const input = { phase, session, workspaceId, ...draft, scheduleId: editingId };
-      if (action === "create") await performAppNextCreate({
-        kind: "schedule", uid: session.uid, workspaceId, draft: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])),
-        isCurrent: () => identityRef.current === identity,
-        write: (operationId) => createAppNextSchedule({ ...input, operationId }),
+      const outcome = await runAppNextManagementOperation({
+        isCurrent,
+        action: async () => {
+          if (action === "create") await performAppNextCreate({
+            kind: "schedule", uid: session.uid, workspaceId, draft: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim()])),
+            isCurrent,
+            write: (operationId) => createAppNextSchedule({ ...input, operationId }),
+          });
+          else if (action === "update") await updateAppNextSchedule(input);
+          else await deleteAppNextSchedule(input);
+        },
+        confirmList: onServerConfirmed,
       });
-      else if (action === "update") await updateAppNextSchedule(input);
-      else await deleteAppNextSchedule(input);
-      if (identityRef.current !== identity) return;
+      if (!outcome.current) return;
       recordAppNextScheduleWriteResult(action, true);
       setEditingId("");
       setDraft({ ...EMPTY_SCHEDULE_DRAFT });
-      const refreshed = await onServerConfirmed();
-      if (identityRef.current !== identity) return;
-      if (!refreshed) {
+      if (!outcome.listConfirmed) {
         setMessage("");
         setError("서버 작업은 확인했지만 목록을 새로고침하지 못했습니다. 목록을 다시 조회해 주세요.");
         return;
@@ -71,13 +91,15 @@ export function AppNextScheduleCrud({ workspaceId, records, loading, onServerCon
       setEditingId("");
       setDraft({ ...EMPTY_SCHEDULE_DRAFT });
     } catch (cause) {
-      if (identityRef.current !== identity) return;
+      if (!isCurrent()) return;
       recordAppNextScheduleWriteResult(action, false);
       setMessage("");
       if (identityRef.current === identity) setError(appNextCreateErrorMessage(cause) || (action === "create" && !(cause as { definiteCreateRejection?: boolean })?.definiteCreateRejection ? "등록 결과를 확인하지 못했습니다. 이전과 같은 내용을 입력해 다시 확인해 주세요." : appNextScheduleWriteErrorMessage(cause)));
     } finally {
-      inFlight.current = false;
-      if (identityRef.current === identity) setBusy(false);
+      if (operationVersion.current === version && identityRef.current === identity) {
+        inFlight.current = false;
+        setBusy(false);
+      }
     }
   }
 

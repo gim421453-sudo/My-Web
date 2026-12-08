@@ -1,3 +1,14 @@
+# MY WEB App Next 최종 통합 인계 — 2026-12-08
+
+현재 재개 기준: `F:\dev\My-Web\tmp\codex-branches\feat-app-next-parity-hardening`, branch `codex/feat-app-next-parity-hardening`, 시작 HEAD `7bd1cf9d39ff559268c21ebfa81f8902f1ca9eed`. 이전 아래 handoff는 2026-11-13 Cloud→PC 기록으로 보존한다. 2026-12-08 검증과 통합 조건은 `docs/handoff/CURRENT_HANDOFF.md`가 최신이다.
+
+- 최종 코드 검증은 root tests/typecheck/build/build:admin, release 33/33, manifest/predeploy 각 18/18, idempotency 21/21, context 10/10, timetable management 8/8, row CRUD 10/10, Browser 35/35, Node 22 Functions 559/559 + demo integration 11 flows, active Rules 171/171, configured/candidate Rules 39/39 및 mixed projection PASS다. Emulator는 demo/loopback 전용이다.
+- npm audit latest: root 38(2 critical/18 high/18 moderate), production 14(2/7/5), Functions 11(2/1/8), Rules tooling 37(2/16/19). `cross-spawn@7.0.6`, `websocket-driver@0.7.5`가 주요 critical lockfile findings다. 강제 업데이트 없이 dependency/security remediation은 NEXT-03 별도 작업으로 남긴다. 생산 bundle/source에서 critical package 사용 코드는 찾지 못했으나 운영 배포 전에 별도 검토가 필요하다.
+- 교시 삭제는 `period-delete-blocked`, 학교 scope 제한, IAM HOLD다. 실기기·스크린리더·다른 브라우저·실물 인쇄는 `MANUAL_REQUIRED`. 운영 Firebase·migration·Rules/Functions/IAM 변경 및 배포는 수행하지 않았다.
+- main의 사용자 `AGENTS.md`와 `docs/handoff/CURRENT_HANDOFF.md` 수정, ignored `CLOUD_HANDOFF.md` 및 `CLAUDE.md.mainpc-old`는 전용 backup/SHA manifest로 보호했다. 통합 증거가 확보될 때까지 main 원본을 직접 수정하지 않는다.
+- 다음: `NEXT-01_TIMETABLE_REFERENTIAL_INTEGRITY`, `NEXT-02_SCHOOL_SCOPE_ENFORCEMENT`, `NEXT-03_DEPENDENCY_SECURITY_REMEDIATION` 순으로 설계·별도 검증한다. feature commit/push와 별도 integration branch 및 fast-forward main 반영 상태는 Git 결과와 `CURRENT_HANDOFF.md` 최신 상단을 확인한다.
+
+---
 # App Next parity hardening — Cloud to PC handoff
 
 Date: 2026-11-13 (Asia/Seoul). Branch: `codex/feat-app-next-parity-hardening`.

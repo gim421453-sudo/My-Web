@@ -114,9 +114,12 @@ export function scheduleCrudTests(loadTsModule, root) {
       const ui = readFileSync(path.join(root, "src/app-next/AppNextScheduleCrud.tsx"), "utf8");
       assert.match(ui, /if \(inFlight.current \|\| disabled/);
       assert.match(ui, /inFlight.current = true/);
-      assert.match(ui, /const refreshed = await onServerConfirmed\(\)/);
-      assert.match(ui, /identityRef\.current !== identity/);
-      assert.match(ui, /if \(!refreshed\)/);
+      assert.match(ui, /runAppNextManagementOperation/);
+      assert.match(ui, /confirmList: onServerConfirmed/);
+      assert.match(ui, /if \(!outcome.listConfirmed\)/);
+      assert.match(ui, /if \(operationVersion.current === version && identityRef.current === identity\)/);
+      assert.match(ui, /setDraft\(\{ \.\.\.EMPTY_SCHEDULE_DRAFT \}\)/);
+      assert.match(ui, /identityRef\.current === identity && operationVersion\.current === version/);
       const screen = readFileSync(path.join(root, "src/app-next/AppNextSchedulesReadOnly.tsx"), "utf8");
       assert.match(screen, /RequireWorkspaceRole allowedRoles=\{APP_NEXT_SCHEDULE_WRITE_ROLES\}/);
       assert.match(screen, /if \(forceRefresh && existingRequest\) \{[\s\S]*await existingRequest.catch[\s\S]*return loadSchedules\(true\)/);

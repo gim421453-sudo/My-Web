@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { AppSession, AuthPhase } from "../auth/authTypes";
 import { changeAppNextTimetableSetLifecycle, createAppNextTimetableSet, saveAppNextTimetablePeriod, updateAppNextTimetableSet } from "./appNextTimetableManagementService";
 import { localDateString, parseTimetableDate, periodBelongsToSet, timetableLifecycle, timetableManagementErrorMessage, timetableManagementPolicy, validatePeriodDraft, validateTimetableSetDraft, type PeriodDraft, type TimetableSetDraft } from "./appNextTimetableManagementUtils";
 import type { AppNextRawTimetableStore } from "./appNextTimetableReadonlyUtils";
 import { activeTimetablePeriods } from "./appNextTimetableRowCrudUtils";
+import { runAppNextManagementOperation } from "./appNextManagementOperation";
 
 const today = () => localDateString();
 const blankSet = (): TimetableSetDraft => ({ name: "", kind: "general", startDate: today(), endDate: "", memo: "" });
@@ -23,6 +24,30 @@ export function AppNextTimetableManagement({ phase, session, workspaceId, operat
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const pending = useRef(false);
+  const mounted = useRef(true);
+  const operationVersion = useRef(0);
+  const operationIdentity = useRef("");
+  const contextIdentity = JSON.stringify([phase, session?.uid, session?.status, session?.currentWorkspaceId,
+    session?.currentWorkspaceRole, session?.globalRole, session?.isSystemOwner, workspaceId, operationMode]);
+  const contextIdentityRef = useRef(contextIdentity);
+  contextIdentityRef.current = contextIdentity;
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      operationVersion.current += 1;
+      pending.current = false;
+      onBusy(false);
+    };
+  }, [onBusy]);
+  useEffect(() => {
+    operationVersion.current += 1;
+    operationIdentity.current = contextIdentity;
+    pending.current = false;
+    setMessage("");
+    setError("");
+    onBusy(false);
+  }, [contextIdentity, onBusy]);
   const selectedSet = store.timetableSets.find((set) => set.id === selectedSetId);
   const periods = useMemo(() => selectedSet ? activeTimetablePeriods(String(selectedSet.id), selectedSet, store.periodTimes).map((effective) => {
     const scoped = store.periodTimes.find((row) => periodBelongsToSet(row, String(selectedSet.id))
@@ -42,15 +67,31 @@ export function AppNextTimetableManagement({ phase, session, workspaceId, operat
   const endedSets = store.timetableSets.filter((set) => timetableLifecycle(set) === "ended");
 
   async function run(action: () => Promise<{ id?: string } | unknown>, success: string, selectCreated = false) {
-    if (pending.current || !policy.canManage || disabled) return;
+    if ((pending.current && operationIdentity.current === contextIdentity) || !policy.canManage || disabled) return;
+    const version = ++operationVersion.current;
+    operationIdentity.current = contextIdentity;
     pending.current = true; onBusy(true); setError(""); setMessage("변경 사항을 저장하고 서버에서 확인하는 중입니다.");
     try {
-      const result = await action();
-      if (!await onConfirmed()) throw Object.assign(new Error("Server list refresh failed"), { code: "app-next-write-unconfirmed" });
+      const outcome = await runAppNextManagementOperation({
+        isCurrent: () => mounted.current && contextIdentityRef.current === contextIdentity && operationVersion.current === version,
+        action,
+        confirmList: onConfirmed,
+      });
+      if (!outcome.current || !mounted.current || contextIdentityRef.current !== contextIdentity || operationVersion.current !== version) return;
+      if (!outcome.listConfirmed) throw Object.assign(new Error("Server list refresh failed"), { code: "app-next-write-unconfirmed" });
+      const result = outcome.result;
       if (selectCreated && result && typeof result === "object" && "id" in result && typeof result.id === "string") onSelectSet(result.id);
       setMessage(success); setError("");
-    } catch (cause) { setMessage(""); setError(timetableManagementErrorMessage(cause)); }
-    finally { pending.current = false; onBusy(false); }
+    } catch (cause) {
+      if (!mounted.current || contextIdentityRef.current !== contextIdentity || operationVersion.current !== version) return;
+      setMessage(""); setError(timetableManagementErrorMessage(cause));
+    }
+    finally {
+      if (operationVersion.current === version && mounted.current && contextIdentityRef.current === contextIdentity) {
+        pending.current = false;
+        onBusy(false);
+      }
+    }
   }
   function context() { return { phase, session, workspaceId, operationMode }; }
   function create(event: FormEvent) {
