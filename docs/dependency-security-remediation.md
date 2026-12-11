@@ -34,7 +34,7 @@
 
 세 dependency scope에 cross-spawn 7.1.2와 websocket-driver 0.8.3 override를 추가했다. Firebase Firestore의 오래된 중첩 gRPC 연결은 @grpc/grpc-js 1.14.7 override로 올려 운영 High finding을 제거했다. Root와 Rules 도구에는 해당 중첩 @firebase/firestore dependency 계약용 override도 추가했다. firebase-tools 및 Functions의 호환 가능한 patch/minor 업데이트만 적용했다. npm audit fix --force, 전체 major update, 의존성 제거는 사용하지 않았다.
 
-Candidate Rules 회귀 테스트 두 건은 기존 active Rules가 workspace lifecycle 수정과 manager legacy invite 직접 생성을 이미 거부하는 실제 계약과 맞지 않게 성공을 기대했다. 테스트 기대값을 거부(assertFails)로 바꿔 142/142 통과를 확인했다. Rules 파일과 보안 정책은 바꾸지 않았다.
+Candidate Rules LOCAL fixture에는 users/{uid}.status=active 전제조건이 누락되어 있었다. O-3 지정대로 활성 user fixture를 넣자 현재 Active Rules는 workspace lifecycle 수정과 manager legacy invite 직접 생성을 허용한다. 두 assertSucceeds 분류를 유지해 기존 위험을 숨기지 않으며, Active Rules 정책은 수정하지 않았다.
 
 ## 검증 결과
 

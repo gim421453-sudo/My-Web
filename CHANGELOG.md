@@ -10,7 +10,7 @@ All notable release-relevant changes to this project should be documented here.
 
 ## Unreleased
 - Security: 세 dependency scope에서 cross-spawn 7.1.2와 websocket-driver 0.8.3을 고정하고 중첩 gRPC High 결과를 제거했습니다. 현재 Audit Critical은 0이며, firebase-tools의 tar 7.x 호환범위에 남은 High와 Moderate 결과는 docs/dependency-security-remediation.md에 기록했습니다. 전체 remediation은 PARTIAL입니다.
-- Test: Candidate Rules LOCAL 기대값을 현재 fail-closed 정책에 맞춰 바로잡고 142개 검사를 통과했습니다. Active Rules는 수정하지 않았습니다.
+- Test: Candidate Rules LOCAL fixture에 active user 상태를 보완해 현재 workspace lifecycle 및 legacy invite direct-write 허용 위험을 재현했습니다. Active Rules는 수정하지 않았습니다.
 
 - App Next 공지·일정·시간표의 context 전환 뒤 오래된 비동기 응답이 새 화면 상태를 바꾸지 않도록 격리하고, 운영 일정의 혼합 legacy 필드 표시·검색·필터·보고서 호환성을 보완했습니다.
 
