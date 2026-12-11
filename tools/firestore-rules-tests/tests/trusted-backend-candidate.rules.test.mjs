@@ -314,14 +314,14 @@ if (PROFILE === "local") {
       ));
     });
 
-    test("ALREADY_HARDENED_LOCAL current LOCAL denies client workspace lifecycle write", async () => {
+    test("NEW_P0_REQUIRED current LOCAL still allows client workspace lifecycle write", async () => {
       await seedCanonicalActors();
-      await assertFails(updateDoc(
+      await seed([["users/" + OWNER_UID, baseUser(OWNER_UID)]]);
+      await assertSucceeds(updateDoc(
         doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID),
         { status: "disabled" },
       ));
     });
-
     test("NEW_P0_REQUIRED current LOCAL still allows direct adminApplication create", async () => {
       await assertSucceeds(setDoc(
         doc(dbFor(NORMAL_UID), "adminApplications", "legacy-client-create"),
@@ -329,10 +329,11 @@ if (PROFILE === "local") {
       ));
     });
 
-    test("ALREADY_HARDENED_LOCAL current LOCAL denies legacy invite create", async () => {
+    test("COMPATIBILITY_DECISION_REQUIRED current LOCAL allows legacy invite create", async () => {
       await seedCanonicalActors();
+      await seed([[`users/${MANAGER_UID}`, baseUser(MANAGER_UID)]]);
       const code = "legacy-client-create";
-      await assertFails(setDoc(
+      await assertSucceeds(setDoc(
         doc(dbFor(MANAGER_UID), "invites", code),
         {
           invitationId: code,
@@ -356,6 +357,41 @@ if (PROFILE === "local") {
           codePreview: "leg...eate",
         },
       ));
+    });
+
+    test("LOCAL denies workspace lifecycle when active user document is missing", async () => {
+      await seedCanonicalActors();
+      await assertFails(updateDoc(doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID), { status: "disabled" }));
+    });
+
+    test("LOCAL denies workspace lifecycle when user status is missing", async () => {
+      await seedCanonicalActors();
+      await seed([[`users/${OWNER_UID}`, { uid: OWNER_UID, disabled: false }]]);
+      await assertFails(updateDoc(doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID), { status: "disabled" }));
+    });
+
+    test("LOCAL denies inactive or suspended owner profile despite canonical owner record", async () => {
+      await seedCanonicalActors();
+      for (const status of ["inactive", "suspended", "disabled"]) {
+        await seed([[`users/${OWNER_UID}`, baseUser(OWNER_UID, { status })]]);
+        await assertFails(updateDoc(doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID), { status: "disabled" }));
+      }
+    });
+
+    test("LOCAL prevents a user from forging their active status", async () => {
+      await seedCanonicalActors();
+      await seed([[`users/${OWNER_UID}`, baseUser(OWNER_UID, { status: "disabled" })]]);
+      await assertFails(updateDoc(doc(dbFor(OWNER_UID), "users", OWNER_UID), { status: "active" }));
+      await assertFails(updateDoc(doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID), { status: "disabled" }));
+    });
+
+    test("LOCAL requires the actor's own active profile even when a system owner is active", async () => {
+      await seedCanonicalActors();
+      await seed([
+        [`users/${OWNER_UID}`, baseUser(OWNER_UID, { status: "active" })],
+        [`users/${MANAGER_UID}`, baseUser(MANAGER_UID, { status: "disabled" })],
+      ]);
+      await assertFails(updateDoc(doc(dbFor(MANAGER_UID), "workspaces", WORKSPACE_ID), { status: "disabled" }));
     });
   });
 }
