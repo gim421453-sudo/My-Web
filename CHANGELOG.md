@@ -9,6 +9,9 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
+- Security: H–N/O–X 보안 후보와 의존성 remediation을 별도 branch에서 검증하고 통합 후보에 결합했습니다. 통합 회귀 결과와 main 차단 조건은 `docs/security-integrity-dependency-integration-20261212.md`에 기록했습니다.
+- Security: Critical audit 결과는 0으로 줄었으나 tar High 1개와 Moderate 결과가 남아 dependency remediation은 PARTIAL입니다. 활성 Rules의 workspace lifecycle 및 legacy invite 직접 쓰기, endpoint/writer cutover와 P1.5 미완료로 main 통합은 차단합니다.
+- Test: 통합 후보에서 Functions 559/559, candidate 17/17·15/15, Trusted Rules 147/147, Active Rules 171/171, Browser 35/35 및 release/manifest/predeploy/App Next 전체 gate를 통과했습니다. 운영 설정과 Active Rules는 변경하지 않았습니다.
 - Security: 세 dependency scope에서 cross-spawn 7.1.2와 websocket-driver 0.8.3을 고정하고 중첩 gRPC High 결과를 제거했습니다. 현재 Audit Critical은 0이며, firebase-tools의 tar 7.x 호환범위에 남은 High와 Moderate 결과는 docs/dependency-security-remediation.md에 기록했습니다. 전체 remediation은 PARTIAL입니다.
 - Test: Candidate Rules LOCAL fixture에 active user 상태를 보완해 현재 workspace lifecycle 및 legacy invite direct-write 허용 위험을 재현했습니다. Active Rules는 수정하지 않았습니다.
 

@@ -1,3 +1,11 @@
+## 2026-12-12 O–X 통합 회귀 완료, MAIN 차단
+
+- 통합 후보 branch `codex/integrate-security-integrity-dependencies`에서 보안 후보와 의존성 branch를 병합했다. W 통합 gate PASS: root test/typecheck, demo main/admin build, release 33/33, manifest/predeploy 18/18, App Next 21/21·10/10·8/8·10/10, Functions 559/559 및 candidate 17/17·15/15, integration 11 flows, Active Rules 171/171, configured scope 9/9, candidate Rules 7/7, Trusted matrix 147/147, Browser 35/35.
+- branch 독립 push SHA는 보안 `f70e7d72b1f68cf117ce1798f00db566fab1996d`, dependency `975a90ed5ad7e2bca0847f221faed1c11ac1fd77`. 통합 문서 commit/push 후 SHA는 Git refs를 확인한다. main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`는 변경하지 않았다.
+- Audit Critical은 0. root 38→17, prod 14→5, Functions 12→8, Rules tools 38→19. tar High 1개(root/Rules tools)와 Moderate가 남아 `DEPENDENCY_REMEDIATION_PARTIAL`.
+- O-3 active user fixture에서 현재 Active Rules가 workspace lifecycle 및 manager legacy invite 직접 쓰기를 허용함을 확인했다. endpoint/UI/export cutover, forged HTTP caller tests, import/restore/admin 전체 writer inventory, P1.5 및 legacy 진단 미완료로 `BLOCKED_BY_SECURITY_CONTRACT`; main 통합/운영 활성화 금지.
+- Active Rules·운영 Functions export·deploy/IAM/data 변경 없음. school scope HOLD, P1.5, IAM HOLD, `period-delete-blocked` 유지. 수동 QA: 실제 기기·스크린리더·다른 브라우저·실물 프린터.
+- 상세 보고서: `docs/security-integrity-dependency-integration-20261212.md`. 증거: `F:/dev/My-Web/tmp/dependency-security-integration-20261212/`.
 ## 2026-12-12 NEXT-01~03 O–S 및 W 검증 완료, dependency remediation 후속
 
 - 작업 worktree `C:\Users\alswn\.codex\worktrees\feat-server-integrity-school-scope\My-Web`, branch `codex/feat-server-integrity-school-scope`, 기준 HEAD `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. O–S 구현 및 W 전체 회귀를 완료하고 `b7ca03d6445eab683f8f900faf81dc9d8a1e45e8`를 commit/push했다. 현재 이 기록 후속 갱신은 문서 변경이다.
