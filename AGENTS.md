@@ -1,11 +1,11 @@
 ## 2026-12-12 NEXT-01~03 O–S 및 W 검증 완료, dependency remediation 후속
 
-- 작업 worktree `C:\Users\alswn\.codex\worktrees\feat-server-integrity-school-scope\My-Web`, branch `codex/feat-server-integrity-school-scope`, 기준 HEAD `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. O–S 구현 및 W 전체 회귀를 완료했다. 최종 stage/commit/push 상태는 최신 handoff와 Git refs에서 확인한다.
+- 작업 worktree `C:\Users\alswn\.codex\worktrees\feat-server-integrity-school-scope\My-Web`, branch `codex/feat-server-integrity-school-scope`, 기준 HEAD `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. O–S 구현 및 W 전체 회귀를 완료하고 `b7ca03d6445eab683f8f900faf81dc9d8a1e45e8`를 commit/push했다. 현재 이 기록 후속 갱신은 문서 변경이다.
 - PASS: root test/typecheck, synthetic main/admin build, release 33/33, manifest/predeploy 18/18씩, App Next idempotency/context/management/row 21/21·10/10·8/8·10/10, Functions Node 22 unit 559/559, candidate deterministic/Firestore Emulator 17/17·15/15, Health integration 11/11 및 safe credential sentinel HTTP 503, Trusted Rules 67/67·67/67·3/3·10/10, Active Rules 171/171, candidate integrity Rules 7/7, configured teacher-scope Rules 9/9, Browser E2E 35/35, `git diff --check`.
 - Browser와 configured Rules는 기존 로그 보존을 위해 isolated snapshot에서 demo/loopback으로 실행했다. root/tools의 보호 로그 SHA-256 및 모든 증거 경로는 `docs/next-01-03-server-integrity-school-scope.md`와 handoff에 기록한다. 기존 tools log SHA 기록의 중간 오타를 실제 `Get-FileHash` 결과로 정정했다.
 - candidate transaction read set에 active user, membership/role, workspace, assignment, canonical registries, set/period, revision/request/cell 및 legacy row scan을 포함했다. 실제 HTTPS endpoint/auth 검증과 전체 import/restore/admin runtime inventory는 미완료. adapter는 export/UI 미연결이고 extension handler 부재 요청은 fail closed.
 - 운영 전환 readiness는 미완료: 실제 data intake/P1.5, 모든 writer cutover, legacy 데이터 감사, Functions/Rules endpoint activation은 차단 상태. `period-delete-blocked`, 학교 scope 제한, P1.5, IAM HOLD 유지.
-- 다음 할 일: 정확한 파일만 scan/stage해 이 보안 후보를 검증된 branch에 commit/push하고, 별도 worktree `codex/fix-dependency-security-critical`에서 최신 audit/advisory 확인과 안전한 Critical·High dependency remediation을 수행한다. 이후 두 branch를 독립 검증한 뒤 통합 gate를 진행한다. dependency 변경은 이 branch에 섞지 않는다.
+- 다음 할 일: handoff 문서 후속 commit/push를 마친 뒤 별도 worktree `codex/fix-dependency-security-critical`에서 최신 audit/advisory 확인과 안전한 Critical·High dependency remediation을 수행한다. 이후 두 branch를 독립 검증한 뒤 통합 gate를 진행한다. dependency 변경은 이 branch에 섞지 않는다.
 
 ## 2026-12-09 NEXT-01~03 blocker 검증 업데이트
 

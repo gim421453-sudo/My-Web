@@ -1,12 +1,12 @@
 ## 2026-12-12 O–S·W 보안 후보 전체 회귀 완료
 
-- 작업 worktree `C:\Users\alswn\.codex\worktrees\feat-server-integrity-school-scope\My-Web`, branch `codex/feat-server-integrity-school-scope`, 기준 HEAD `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. O–S 후보 및 W 전체 gate를 통과했다. 이 최신 기록 작성 시점의 커밋/푸시 전후 SHA는 작업 후 Git refs로 적는다.
+- 작업 worktree `C:\Users\alswn\.codex\worktrees\feat-server-integrity-school-scope\My-Web`, branch `codex/feat-server-integrity-school-scope`, 기준 HEAD `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. O–S 후보 및 W 전체 gate를 통과한 뒤 commit `b7ca03d6445eab683f8f900faf81dc9d8a1e45e8`을 만들고 동일 SHA가 origin branch에 push된 것을 확인했다. status는 이 handoff 갱신 이전에 clean이며 main은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 유지됐다.
 - W PASS: root `npm test`/typecheck; 격리 snapshot main/admin build; release 33/33, manifest/predeploy 18/18; App Next idempotency/context/management/row 21/21·10/10·8/8·10/10; Node 22 Functions unit 559/559 및 candidate deterministic/Emulator 17/17·15/15; Health/Functions integration 11/11 및 credential sentinel negative HTTP 503; Trusted transition/strict/local Rules snapshot/local 67/67·67/67·3/3·10/10; Active Rules 171/171; candidate integrity Rules 7/7; configured teacher-scope Rules 9/9; Browser recovery 35/35; `git diff --check` 및 변경 17개 전체 민감정보 패턴 scan PASS.
 - Browser E2E 35/35와 configured scope Rules 9/9는 격리 snapshot에서 demo/loopback만 사용했다. `live` 명칭은 로컬 Rules 파일을 emulator에 올린 profile이다. root/tools의 보호 로그는 수정 없이 SHA-256 `0A326E8D7E2882402D9DDAA0E89B5CEF146E357D7F4EFDB8E0C1DE9658B27C83`, `D112BFF58FB1A485FCE2CE8D886081C6C95D449EA422BE385A4982E6D9B3013F`와 일치한다. 각 신규 suite 로그는 `tmp/server-integrity-validation/` 내 고유 폴더에 보존한다.
 - Candidate transaction은 callback 재시도마다 active user, membership/role, workspace, assignment, canonical registries, set/period, control/request/revision/cell 및 legacy row 조건을 재검증한다. commit 선행 revoke 경쟁은 최신 상태에서 거부하고 revoke가 commit 이후면 이미 commit한 동작을 소급 취소하지 않는다. 실제 HTTPS callable 및 forged caller 직접 검증은 endpoint 부재로 NOT IMPLEMENTED.
 - Adapter는 Functions export/UI 미연결. period add/time update/set lifecycle extension handler, import/restore/admin 전체 runtime call graph, legacy dataset audit/cutover, 실제 학교 데이터 intake/P1.5는 남아 운영 전환을 막는다. `period-delete-blocked`, IAM HOLD, 학교 scope HOLD 유지.
 - dependency manifest/lockfile 변경 0. Critical audit finding 해결은 별도 `codex/fix-dependency-security-critical` branch에서 이어서 수행. 전체 변경/증거/후속 V backlog는 `docs/next-01-03-server-integrity-school-scope.md`에 있다. 실기기·스크린리더·타 브라우저·실물 인쇄는 `MANUAL_REQUIRED`.
-- 다음 할 일: 명시 파일만 보안 후보 branch에 commit/push한 뒤, 최신 검증 main 기준의 별도 dependency worktree에서 T–U를 처리한다. 두 branch 독립 검증 후에만 통합 branch gate를 진행한다. 운영 배포/활성화는 이번 승인을 포함하지 않는다.
+- 다음 할 일: 이 handoff 갱신을 문서 commit/push한 다음, 최신 검증 main 기준의 별도 dependency worktree에서 T–U를 처리한다. 두 branch 독립 검증 후에만 통합 branch gate를 진행한다. 운영 배포/활성화는 이번 승인을 포함하지 않는다.
 
 ## 2026-12-09 NEXT-01~03 blocker 해결 및 최종 검증 부분 완료
 

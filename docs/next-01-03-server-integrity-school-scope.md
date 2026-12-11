@@ -201,5 +201,5 @@ O–S는 후보 재검증을 진행했으나 HTTPS direct-call auth evidence, im
 - O–S 및 W: 후보 구현과 자동 검증 PASS. 전체 운영 전환은 미완료다. imported/restored/admin writer의 runtime call graph, 실제 legacy dataset 진단, P1.5, HTTP auth contract, period/set extension handler와 모든 client cutover가 차단 조건이다.
 - T–U: dependency 전용 `codex/fix-dependency-security-critical` worktree 생성 및 실제 advisory 대응은 다음 단계이며 미완료다. 현재 집계 감사의 Critical은 해결 전으로 취급한다. security candidate branch에서는 lockfile을 바꾸지 않는다.
 - V: 다음 App Next 이관 backlog는 위 표에 기록했다. 작은 후속 개발도 workspace/profile security contract를 먼저 닫고 시작한다.
-- X: 현재 branch의 지정 파일 commit/push는 full W 결과를 포함한 문서와 최종 민감정보 scan 확인 후 별도 수행한다. main 통합은 dependency remediation 및 별도 통합 회귀까지 통과하기 전에는 금지다.
+- X: 보안 후보 17개 명시 파일을 commit `b7ca03d6445eab683f8f900faf81dc9d8a1e45e8`로 확정해 같은 origin branch SHA를 확인했다. main 통합은 dependency remediation 및 별도 통합 회귀까지 통과하기 전에는 금지다.
 - `period-delete-blocked`, P1.5, school scope HOLD, IAM HOLD, 실제 운영 Functions 미노출 및 fail-closed 유지. MANUAL_REQUIRED: 실기기·스크린리더·타 브라우저·실물 인쇄.
