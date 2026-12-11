@@ -1,3 +1,12 @@
+## 2026-12-12 O-X 보안 배치 진행 상태
+
+- 기존 security candidate는 codex/feat-server-integrity-school-scope의 f70e7d72b1f68cf117ce1798f00db566fab1996d까지 push되어 있다. 이 결과와 dependency 작업은 분리한다.
+- Dependency branch codex/fix-dependency-security-critical은 2146dceb5f67d5a9352e0965643933d7f7bf3a1d에서 시작했다. Critical cross-spawn/websocket-driver 결과를 모든 scope에서 제거했고, Node 22.23.5 기준 root/Functions/main·admin build, release/manifest/predeploy, Functions, Active/configured/Candidate Rules, Browser 회귀가 통과했다. 정확한 결과는 docs/dependency-security-remediation.md를 따른다.
+- Audit는 root 38→17, 운영 전용 14→5, Functions 12→8, Rules 도구 38→19다. Critical은 모두 0이며 High tar 1개가 root 및 Rules 도구에 남는다. tar 7.5.24 advisory 수정은 8.0.2 이상이지만 firebase-tools 15 계열의 요구범위를 벗어나므로 의존성 변경은 PARTIAL 판정이다.
+- Candidate Rules의 오래된 LOCAL 두 검사는 활성 Rules가 이미 거부하는 workspace lifecycle 및 legacy invite 생성에 성공을 기대했다. 테스트의 기대를 assertFails로 바로잡은 후 142/142를 통과했다. Rules 정책 변경은 없다.
+- 현재 branch 변경과 최종 audit 검사는 아직 dependency branch 단독 상태다. 별도 통합 브랜치에서 보안 candidate 및 dependency 전체 회귀를 다시 실행해야 한다. P/Q/R/S 중 서버 adapter 연결·전체 writer inventory·transaction 내부 권한 경쟁·실제 school data 승인 등 미완료 blocker가 해소되기 전에는 main 통합과 운영 활성화를 보류한다.
+- 계속 유지: production Firebase/IAM/deploy/data migration 미실행, school scope HOLD, P1.5 intake gate, period-delete-blocked, Active Rules 보호 및 운영 Functions export 불변.
+- 검사 증거는 F:/dev/My-Web/tmp/dependency-security-audit-final-20261212 및 F:/dev/My-Web/tmp/dependency-validation-final-20261212-*에 보존한다. 사용자 기존 로그는 보존했다.
 ## 2026-12-08 저장소 F:\dev 이전 후 Firebase 서비스 계정 키 위치 정리
 
 - 저장소가 C:\dev에서 F:\dev로 이전됐다(C:\dev는 F:\dev를 가리키는 정션, 원본 백업은 C:\dev_backup). 작업 경로는 F:\dev\My-Web을 쓴다.

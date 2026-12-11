@@ -314,9 +314,9 @@ if (PROFILE === "local") {
       ));
     });
 
-    test("NEW_P0_REQUIRED current LOCAL still allows client workspace lifecycle write", async () => {
+    test("ALREADY_HARDENED_LOCAL current LOCAL denies client workspace lifecycle write", async () => {
       await seedCanonicalActors();
-      await assertSucceeds(updateDoc(
+      await assertFails(updateDoc(
         doc(dbFor(OWNER_UID), "workspaces", WORKSPACE_ID),
         { status: "disabled" },
       ));
@@ -329,10 +329,10 @@ if (PROFILE === "local") {
       ));
     });
 
-    test("COMPATIBILITY_DECISION_REQUIRED current LOCAL allows legacy invite create", async () => {
+    test("ALREADY_HARDENED_LOCAL current LOCAL denies legacy invite create", async () => {
       await seedCanonicalActors();
       const code = "legacy-client-create";
-      await assertSucceeds(setDoc(
+      await assertFails(setDoc(
         doc(dbFor(MANAGER_UID), "invites", code),
         {
           invitationId: code,

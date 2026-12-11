@@ -12,5 +12,12 @@
     "@firebase/rules-unit-testing": "^5.0.2",
     "firebase": "^12.19.0",
     "firebase-tools": "^15.33.0"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "websocket-driver": "0.8.3",
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
   }
 }

@@ -38,5 +38,12 @@
     "@types/react-dom": "^19.0.0",
     "firebase-tools": "^15.31.0",
     "playwright": "^1.63.0"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "websocket-driver": "0.8.3",
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
   }
 }
