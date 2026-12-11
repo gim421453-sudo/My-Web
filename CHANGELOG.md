@@ -10,7 +10,7 @@ All notable release-relevant changes to this project should be documented here.
 
 ## Unreleased
 - Security: 세 dependency scope에서 cross-spawn 7.1.2와 websocket-driver 0.8.3을 고정하고 중첩 gRPC High 결과를 제거했습니다. 현재 Audit Critical은 0이며, firebase-tools의 tar 7.x 호환범위에 남은 High와 Moderate 결과는 docs/dependency-security-remediation.md에 기록했습니다. 전체 remediation은 PARTIAL입니다.
-- Test: Candidate Rules LOCAL 기대값을 현재 fail-closed 정책에 맞춰 바로잡고 142개 검사를 통과했습니다. Active Rules는 수정하지 않았습니다.
+- Test: Candidate Rules LOCAL fixture에 active user 상태를 보완해 현재 workspace lifecycle 및 legacy invite direct-write 허용 위험을 재현했습니다. Active Rules는 수정하지 않았습니다.
 
 - O–S 보안 후보와 W 전체 회귀를 마쳤습니다. Release 33/33, Manifest/Predeploy 18/18, Functions 559/559 + candidate Emulator 15/15, Active Rules 171/171, Candidate Rules 7/7, configured scope Rules 9/9, Browser 35/35 등 상세 결과는 핸드오프에 기록했습니다. 운영 endpoint/export/UI 연결과 Active Rules 변경은 없습니다.
 - demo Health 정상 200·credential sentinel 차단 503, Trusted Rules 67/67·67/67·3/3·10/10을 검증했습니다. 실운영 credential/Firebase 사용 없이 기존 로그를 보존했습니다.
