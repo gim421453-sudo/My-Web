@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,7 +10,8 @@ const TOOL_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(TOOL_DIR, "..", "..");
 const CONFIG_PATH = resolve(ROOT_DIR, "firebase.rules-test.json");
 const RULES_PATH = resolve(ROOT_DIR, "firestore.rules");
-const DEBUG_LOG_PATH = resolve(TOOL_DIR, "firestore-debug.log");
+const RUN_DIR = resolve(ROOT_DIR, "tmp", "server-integrity-validation", `active-rules-${randomUUID()}`);
+const DEBUG_LOG_PATH = resolve(RUN_DIR, "firestore-debug.log");
 const TEST_ENTRY = resolve(TOOL_DIR, "tests", "run-all.mjs");
 const FIREBASE_CLI = resolve(
   TOOL_DIR,
@@ -72,7 +74,7 @@ try {
   } else {
     if (!javaAvailable()) throw new Error("java-toolchain-required");
     if (!existsSync(FIREBASE_CLI)) throw new Error("local-firebase-tools-required");
-    rmSync(DEBUG_LOG_PATH, { force: true });
+    mkdirSync(RUN_DIR, { recursive: false });
 
     const testCommand = `"${process.execPath}" "${TEST_ENTRY}"`;
     const child = spawn(process.execPath, [
@@ -83,7 +85,7 @@ try {
       "--config", CONFIG_PATH,
       testCommand,
     ], {
-      cwd: TOOL_DIR,
+      cwd: RUN_DIR,
       env: {
         PATH: process.env.PATH,
         SystemRoot: process.env.SystemRoot,

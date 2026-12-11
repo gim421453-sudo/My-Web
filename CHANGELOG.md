@@ -10,6 +10,18 @@ All notable release-relevant changes to this project should be documented here.
 
 ## Unreleased
 
+- O–S 보안 후보와 W 전체 회귀를 마쳤습니다. Release 33/33, Manifest/Predeploy 18/18, Functions 559/559 + candidate Emulator 15/15, Active Rules 171/171, Candidate Rules 7/7, configured scope Rules 9/9, Browser 35/35 등 상세 결과는 핸드오프에 기록했습니다. 운영 endpoint/export/UI 연결과 Active Rules 변경은 없습니다.
+- demo Health 정상 200·credential sentinel 차단 503, Trusted Rules 67/67·67/67·3/3·10/10을 검증했습니다. 실운영 credential/Firebase 사용 없이 기존 로그를 보존했습니다.
+- cross-spawn/websocket-driver Critical remediation은 별도 dependency branch에서 후속 진행하며 아직 해결로 표시하지 않습니다. `period-delete-blocked`, P1.5, 학교 scope HOLD, IAM HOLD를 유지합니다.
+- O–S 서버 무결성 후보를 확장했습니다. Functions unit 559/559, candidate deterministic 17/17, candidate Firestore Emulator 15/15, Trusted Rules 4 profiles 및 candidate Rules 7/7, Active Rules 171/171을 검증했습니다. 실제 endpoint/export/UI 연결과 운영 Rules 전환은 없습니다.
+- Health Node 22 Emulator 정상 200·credential guard 차단 503을 검증하고 Functions/Rules runner가 기존 로그를 보존하도록 실행별 고유 경로를 사용합니다. dependency manifest/lockfile 변경은 없습니다.
+- 시간표 legacy writer inventory, candidate-only command adapter와 fail-closed 전환/rollback 계약을 문서화했습니다. 남은 App Next writer cutover 및 P1.5 승인 전까지 운영 무결성/학교 scope 활성화는 차단 상태입니다.
+- Health Emulator 환경 runner와 Trusted Rules profile fixture를 보정했습니다. Functions 11개 통합, Trusted Backend Profiles 67/67·67/67·3/3·5/5를 통과했습니다.
+- 시간표 candidate의 재시도, update/delete 및 period 경합과 학교 scope 역할·registry 경계를 보강했습니다. Functions 후보 unit 12/12, Emulator race 7/7을 확인했습니다. 운영 Rules/Functions와 dependency 버전은 바꾸지 않았습니다.
+- cross-spawn 및 websocket-driver Critical advisory의 실제 의존성 chain과 P1 수정 계획을 문서화했습니다. 취약점은 아직 해결되지 않았습니다.
+- App Next 시간표의 원자적 row/period 무결성, 정확한 학교 교사 배정 scope, client direct-write 차단을 격리 candidate로 설계·검증했습니다. Active Rules/Functions export와 legacy writer는 그대로 두어 운영 전환은 계속 차단 상태입니다.
+- 최신 lockfile audit을 재기록하고 critical dependency advisory 대응 계획을 추가했습니다. 이번 Batch에서 의존성 버전은 변경하지 않았습니다.
+
 - App Next 공지·일정·시간표의 context 전환 뒤 오래된 비동기 응답이 새 화면 상태를 바꾸지 않도록 격리하고, 운영 일정의 혼합 legacy 필드 표시·검색·필터·보고서 호환성을 보완했습니다.
 
 
