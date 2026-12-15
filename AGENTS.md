@@ -1,3 +1,7 @@
+## 2026-12-16 Phase 16-02 synthetic manifest 후보
+
+- 별도 branch `codex/feat-synthetic-backup-manifest`에 manifest metadata validator와 apply 없는 dry-run을 구현했다. 파일/Firestore/Storage 접근 및 실제 복구는 없다. `npm test`, typecheck, standalone validator 6/6 PASS. lockfile은 변경하지 않았다.
+- Phase 16 전체를 완료 처리하지 않는다. 대상 Registry/보존 정책(16-01)과 실제 backup 승인은 미완료다. 세부 범위와 다음 task는 Master Registry 및 CURRENT_HANDOFF 확인.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 
 - 승인된 20-Phase 작업은 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356`에서 만든 `codex/mega-development-batch-01` worktree에서 진행한다. 시작 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`; main 변경 금지 및 운영/IAM/P1.5/실데이터/배포 제한은 Mega Batch 첨부를 따른다.

@@ -30,7 +30,7 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 10 | NOT_STARTED | Synthetic manifest/checksum + dry-run only; no apply/storage. | 16-01 |
+| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-02 synthetic manifest validator 및 apply 없는 dry-run 후보 구현·6/6 검증. 16-01 실제 대상/정책 Registry는 미완료. | 16-01 |
 | 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
