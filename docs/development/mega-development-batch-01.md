@@ -1,0 +1,67 @@
+# MEGA DEVELOPMENT BATCH 01 — Master Task Registry
+
+갱신일: 2026-12-16 (Asia/Seoul)
+
+## 기준과 원칙
+
+- 시작 기준은 origin `codex/integrate-security-integrity-dependencies` SHA `637e763f24d03f31cf1ab33a2ddf057d79145356`이다. 최신 `origin/main` 및 시작 로컬 main은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`였다.
+- 작업 branch `codex/mega-development-batch-01`; worktree `C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`.
+- main 통합/push와 production deploy 금지. 운영 Firebase/IAM/credential, 실제 데이터/intake/migration, 외부 서비스 송신, 실교시 삭제 금지. Active Rules/운영 Functions 변경 HOLD.
+- O–X 후보 구현을 반복하지 않는다. O-3 direct-write finding을 보안 blocker로 유지한다. `period-delete-blocked`, P1.5, IAM HOLD를 유지한다.
+- 문서 계획과 실제 코드 구현 상태를 분리한다. 집중검사 후 기능군 회귀를 수행한다.
+
+## Phase Registry
+
+| Phase | 작업 수 | 상태 | 구현/검증/Blocker | 다음 Task |
+|---|---:|---|---|---|
+| 00 관리·인수 | 5 | COMPLETE | Git refs/worktree 확인, registry·handoff·AGENTS 갱신. 코드 테스트 비대상. | 01-02 / 11-03 |
+| 01 공통 Authority | 6 | NOT_STARTED | VerifiedActor/AuthorizationContext/operation/error/audit 중복 여부 조사. | 01-02 |
+| 02 Workspace lifecycle | 7 | NOT_STARTED | 서버 후보 가능; 기존 schema/operations 재사용, 운영 적용 불가. | 02-01 |
+| 03 Invite/Membership | 8 | NOT_STARTED | 기존 contracts 재사용; 대상 email·삭제/retention 미확정 부분 HOLD. | 03-01 |
+| 04 HTTPS/auth | 6 | NOT_STARTED | Demo Emulator 전용 callable/export 및 forged caller tests 가능. | 04-01 |
+| 05 Timetable handlers | 10 | NOT_STARTED | O–X row candidate 유지; extension handler 및 race 범위 조사. Hard delete 금지. | 05-01 |
+| 06 Writer inventory/cutover | 7 | NOT_STARTED | static/runtime legacy·admin·import/restore writers 및 rollback 추적 필요. | 06-01 |
+| 07 진단/migration tools | 7 | NOT_STARTED | schema/fixture validator와 dry-run부터. 실제 데이터/apply 금지. | 07-01 |
+| 08 School scope | 8 | NOT_STARTED | Synthetic 검증만 가능; 실제 scope는 P1.5/위임계약 blocker. | 08-01 |
+| 09 Rules transition | 8 | NOT_STARTED | Candidate snapshot only; Active Rules 불변. | 09-01 |
+| 10 Dependency security | 8 | NOT_STARTED | 이전 audit의 tar High 1 및 Moderate. 최신 audit 후 호환 patch만. | 10-01 |
+| 11 Account/profile/settings | 6 | NOT_STARTED | Read-only screens reuse; 안전 후보 browser-only display setting. | 11-03 |
+| 12 Workspace UI | 9 | NOT_STARTED | Lifecycle endpoint 전에는 운영 write UI 연결 금지. | 12-01 |
+| 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
+| 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
+| 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
+| 16 Backup/restore/ops | 10 | NOT_STARTED | Synthetic manifest/checksum + dry-run only; no apply/storage. | 16-01 |
+| 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
+| 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
+| 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
+
+## Phase 00 진행
+
+- `00-01 PASS`: 시작 main clean; local/main origin `2146dce`. 통합 후보 local/origin `637e763`, security `f70e7d7`, dependency `975a90e`. 기존 worktrees 등록 유지. 일반 sandbox fetch는 `.git/FETCH_HEAD` 권한 거부; 승인된 fetch로 refs 확인.
+- `00-02 PASS`: 기준은 통합 후보 SHA이며 main은 수정하지 않는다.
+- `00-03 COMPLETE`: 본 Registry 작성 및 저장. `PROJECT_DOCS.config` 확인: README/CHANGELOG/Deployment/Handoff auto-update ON, DEVLOG OFF.
+- `00-04 COMPLETE`: 읽기전용 조사 두 건을 독립 위임해 결과 수신; 충돌 파일을 공유 수정하지 않음.
+- `00-05 COMPLETE`: Phase 단위 독립 branch, 집중검사, 명시 checkpoint 규칙 등록.
+
+### 읽기전용 gap 조사
+
+- Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
+- Phase 16–18: backup 절차 초안만 있고 manifest validator/dry-run 도구 없음. 작은 후보는 synthetic bundle manifest의 checksum/schema/version/ID/secret-pattern 검사 후 계획만 반환하는 pure module. apply 경로는 만들지 않는다. GitHub Actions workflow가 없고 CI 실행 비용 검토가 필요하다.
+
+## Blocker Registry
+
+| ID | 분류 | 범위 | 해제조건 |
+|---|---|---|---|
+| MB01 | 보안 계약 | Workspace lifecycle/invite direct writes | candidate endpoint/strict Rules + legacy writer cutover·rollback |
+| MB02 | 보안 계약 | HTTPS/App Check | demo auth matrix 가능, production export/token 별도 승인 |
+| MB03 | 승인 | 학교 데이터/P1.5/IAM | 사용자 별도 승인 및 승인 packet |
+| MB04 | 데이터 계약 | Migration/restore apply | synthetic dry-run 및 별도 승인 |
+| MB05 | 호환성 | tar 8.x/firebase-tools 15 | 공식 호환 범위와 전체 CLI 회귀 입증 |
+| MB06 | 수동 QA | 기기/보조공학/타 브라우저/인쇄 | 사용자 실제 환경 검사 |
+| MB07 | 비용 | GitHub Actions/cloud resources | 비용 자원 생성 전 사용자 승인 |
+
+## Checkpoints
+
+| 날짜 | Task | Branch | Commit | Push | 상태/검증 | 다음 |
+|---|---|---|---|---|---|---|
+| 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

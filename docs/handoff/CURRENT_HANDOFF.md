@@ -1,3 +1,10 @@
+## 2026-12-16 MEGA DEVELOPMENT BATCH 01 재개
+
+- 사용자가 승인한 20-Phase Mega Batch를 main에서 직접 하지 않고 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356` 기반 새 branch/worktree `codex/mega-development-batch-01` (`C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`)에서 시작했다. 기준 `origin/main`은 최신 fetch에서 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 확인됐으며 통합 후보에 이미 조상으로 포함된다.
+- Phase 00 인수 및 Master Registry를 완료했다: `docs/development/mega-development-batch-01.md`. O–X 보안 계약 blocker, 운영 금지 범위, dependency residual, 기존 App Next 완료 항목을 중복하지 않도록 기록했다.
+- 읽기 전용 gap 조사를 두 트랙으로 분리했다. App Next 11–15 후보는 로컬 전용 표시 설정; Backup 16–18 후보는 synthetic bundle manifest/checksum validator 및 dry-run. CI 비용·권한, Workspace server contract, P1.5/IAM은 blocker다. 실제 파일 변경/테스트 실행은 아직 없다.
+- 최초 dependency worktree 일반 sandbox fetch는 `.git/FETCH_HEAD` 권한 거부를 냈지만 승인된 원격 fetch로 `main`과 통합 후보 refs를 재확인했다. 별도 feature worktree는 Codex 앱에 연결했다. main은 변경하지 않았다.
+- Phase 00 상태 COMPLETE; 소스 테스트는 실행하지 않았고 `git diff --check`만 PASS. 다음 우선 작업: `11-03` 로컬 표시 설정 후보를 별도 기능 branch에서 구현/검증하거나, `16-02` synthetic backup validator를 다른 feature branch에서 진행. 통합 candidate 보안 차단은 병행해서 계속 기록한다. Cross-device readiness: `READY_WITH_WARNINGS`.
 ## 2026-12-12 O–X 통합 회귀 완료, MAIN은 보안 계약으로 차단
 
 - 통합 후보 `codex/integrate-security-integrity-dependencies`에서 보안 후보와 dependency remediation을 병합하고 최종 회귀를 수행했다. 문서 작성 전 HEAD `b893952ad3fc08cd8a2ba70bbe4bba1383935bb6`; 이번 문서 commit 후 최종 SHA 및 원격 push 결과는 Git refs로 확인한다. 보안 후보 `f70e7d72b1f68cf117ce1798f00db566fab1996d`, dependency branch `975a90ed5ad7e2bca0847f221faed1c11ac1fd77`는 각 origin branch와 일치했다. main/origin/main은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`이며 수정하지 않았다.
