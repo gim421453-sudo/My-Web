@@ -1,7 +1,7 @@
 ## 2026-12-16 Phase 11-03 로컬 표시 환경설정
 
 - `codex/feat-app-next-local-display-setting`에서 App Next 설정 화면에 comfortable/compact 간격을 구현했다. 설정은 versioned localStorage에만 저장하며 계정·권한/Auth/Firestore 쓰기 0을 유지한다. 오류 시 편안 간격으로 fallback하고 저장 불가 문구를 표시한다.
-- `npm ci --no-audit --no-fund` 설치 완료(allowScripts 미승인 일부가 있어 설치 script 경고 발생). 전체 `npm test` 및 `npm run typecheck` PASS. Build/Browser 수동 검사는 미실행. 변경의 최종 diff check 및 feature commit/push 결과는 Git으로 갱신한다.
+- `npm ci --no-audit --no-fund` 설치 완료(allowScripts 미승인 일부가 있어 설치 script 경고 발생). 전체 `npm test` 및 `npm run typecheck` PASS. Build/Browser 수동 검사는 미실행. 기능 commit `4d0b345e5e3d27fadd9e2e609cc9d3e921c6970e`를 origin branch에 push하고 local/remote SHA 일치를 확인했다. `git diff --check` PASS.
 - Phase 11-03만 구현 완료; Phase 11 및 Mega Batch는 진행 중. Master Registry `docs/development/mega-development-batch-01.md` 갱신.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 

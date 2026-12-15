@@ -65,4 +65,4 @@
 | 날짜 | Task | Branch | Commit | Push | 상태/검증 | 다음 |
 |---|---|---|---|---|---|---|
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | `9a9ee8d` | branch 기준 | worktree/refs 확인, Master Registry 및 인계 갱신 | 11-03 구현 시작 |
-| 2026-12-16 | 11-03 | `codex/feat-app-next-local-display-setting` | commit 전 | 미실행 | Browser-only comfortable/compact 표시 간격, localStorage schema, 설정 UI/테스트. `npm test`, typecheck PASS. | 11-01 |
+| 2026-12-16 | 11-03 | `codex/feat-app-next-local-display-setting` | `4d0b345` | origin branch와 일치 | Browser-only comfortable/compact 표시 간격, `npm test`/typecheck PASS, build/browser NOT RUN. | 11-01 |
