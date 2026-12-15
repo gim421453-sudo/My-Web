@@ -842,3 +842,35 @@ button.secondary {
   .app-next-print-notices th:nth-child(2), .app-next-print-notices td:nth-child(2) { width: 20%; }
   .app-next-print-notices th:nth-child(3), .app-next-print-notices td:nth-child(3) { width: 60%; }
 }
+
+.app-next-display-density {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid #cfdbef;
+  border-radius: 8px;
+}
+
+.app-next-display-density label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.app-next-display-density input {
+  min-width: 20px;
+  min-height: 20px;
+}
+
+.app-next-shell[data-display-density="compact"] .app-next-card,
+.app-next-shell[data-display-density="compact"] .app-next-panel {
+  margin-bottom: 10px;
+  padding: 16px;
+}
+
+.app-next-shell[data-display-density="compact"] .app-next-panel dl {
+  gap: 6px 12px;
+}

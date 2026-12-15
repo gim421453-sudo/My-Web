@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import {
   getAuthProviderDiagnosticsSnapshot,
@@ -21,6 +22,8 @@ import {
 } from "./appNextUtils";
 import {
   appNextAccountReadOnlyPolicy,
+  readAppNextDisplayDensity,
+  writeAppNextDisplayDensity,
   detectSensitiveAccountText,
   normalizePersistenceMode,
   providerCategoryFromIds,
@@ -76,6 +79,10 @@ export function AppNextAccountReadOnly({
     session,
     error,
   } = useAuth();
+  const [displayDensity, setDisplayDensity] = useState(() => {
+    try { return readAppNextDisplayDensity(window.localStorage); } catch { return "comfortable"; }
+  });
+  const [preferenceSaveFailed, setPreferenceSaveFailed] = useState(false);
   const renderRef = useRef(0);
   renderRef.current += 1;
   if (screen === "settings-readonly") {
@@ -115,7 +122,7 @@ export function AppNextAccountReadOnly({
       recordAppNextSettingsReadOnlyDiagnostics({
         currentRoute,
         readOnlyMode: true,
-        settingControlCount: 0,
+        settingControlCount: 1,
         writeControlCount: 0,
         writeAttemptCount: 0,
         sensitiveValueDetected,
@@ -176,6 +183,21 @@ export function AppNextAccountReadOnly({
     warningCodes.length,
   ]);
 
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".app-next-shell");
+    shell?.setAttribute("data-display-density", displayDensity);
+    return () => shell?.removeAttribute("data-display-density");
+  }, [displayDensity]);
+
+  function updateDisplayDensity(value: string) {
+    const next = value === "compact" ? "compact" : "comfortable";
+    setDisplayDensity(next);
+    try {
+      setPreferenceSaveFailed(!writeAppNextDisplayDensity(window.localStorage, next));
+    } catch {
+      setPreferenceSaveFailed(true);
+    }
+  }
   if (!policy.canRender) {
     return (
       <section className="app-next-panel">
@@ -196,7 +218,13 @@ export function AppNextAccountReadOnly({
       <section className="app-next-panel">
         <p className="app-next-muted-label">App Next 읽기 전용 계정·설정 Pilot</p>
         <h2>설정 요약</h2>
-        <p>이 화면은 현재 적용 상태만 표시합니다. 저장, 적용, 변경 기능은 제공하지 않습니다.</p>
+        <p>계정·권한 설정은 읽기 전용입니다. 화면 간격 설정은 이 브라우저에만 저장됩니다.</p>
+        <fieldset className="app-next-display-density">
+          <legend>화면 간격</legend>
+          <label><input type="radio" name="app-next-density" value="comfortable" checked={displayDensity === "comfortable"} onChange={(event) => updateDisplayDensity(event.currentTarget.value)} /> 편안하게</label>
+          <label><input type="radio" name="app-next-density" value="compact" checked={displayDensity === "compact"} onChange={(event) => updateDisplayDensity(event.currentTarget.value)} /> 촘촘하게</label>
+        </fieldset>
+        <p role="status" aria-live="polite">{preferenceSaveFailed ? "저장할 수 없어 이 화면에서만 적용했습니다." : "브라우저 표시 설정이 적용되었습니다."}</p>
         <dl>
           <ValueRow label="현재 인증 시스템" value="new AuthProvider" />
           <ValueRow label="RequireAuth mode" value={requireAuthMode} />

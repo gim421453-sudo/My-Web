@@ -1,3 +1,8 @@
+## 2026-12-16 App Next 로컬 표시 설정 (Phase 11-03)
+
+- `codex/feat-app-next-local-display-setting`에서 App Next 설정 화면에 편안/촘촘 화면 간격을 추가했다. 값은 versioned browser localStorage key에만 저장하고 읽기 오류·quota/privacy 예외는 편안 모드로 fail safe하며 UI에 현재 세션 한정 적용을 알린다. Auth/Firestore/workspace/security 설정은 바꾸지 않고 Firebase write count 0을 유지한다.
+- 검증: `npm ci --no-audit --no-fund`로 격리 worktree 의존성을 설치(796 packages; 몇 설치 스크립트는 npm allowScripts 제한으로 미실행), 전체 `npm test` PASS, `npm run typecheck` PASS, `git diff --check` 직전 정리 필요 여부 최종 확인. Build/Browser 수동 검사는 NOT RUN.
+- 기능 branch는 `codex/mega-development-batch-01` checkpoint에서 분기했다. 최종 commit/push SHA는 Git refs로 기록한다. Phase 11 전체 완료가 아니라 `11-03`만 구현/검증했다. 다음 safe task는 `11-01` 계정 화면 개선 조사·최소 구현. 다른 Phase blocker는 Registry를 따른다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 재개
 
 - 사용자가 승인한 20-Phase Mega Batch를 main에서 직접 하지 않고 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356` 기반 새 branch/worktree `codex/mega-development-batch-01` (`C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`)에서 시작했다. 기준 `origin/main`은 최신 fetch에서 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 확인됐으며 통합 후보에 이미 조상으로 포함된다.

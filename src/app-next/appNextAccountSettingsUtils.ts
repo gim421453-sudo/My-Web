@@ -132,3 +132,45 @@ export function detectSensitiveAccountText(values: readonly unknown[]): boolean 
     return /@|AIza|token|uid|workspaceId|documentId|api[_-]?key/i.test(text);
   });
 }
+
+export type AppNextDisplayDensity = "comfortable" | "compact";
+
+export interface AppNextPreferenceStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export const APP_NEXT_DISPLAY_PREFERENCES_KEY = "myweb.app-next.display-preferences.v1";
+
+export function normalizeAppNextDisplayDensity(value: unknown): AppNextDisplayDensity {
+  return value === "compact" ? "compact" : "comfortable";
+}
+
+export function readAppNextDisplayDensity(storage: AppNextPreferenceStorage | null | undefined): AppNextDisplayDensity {
+  if (!storage) return "comfortable";
+  try {
+    const raw = storage.getItem(APP_NEXT_DISPLAY_PREFERENCES_KEY);
+    if (!raw) return "comfortable";
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "comfortable";
+    return normalizeAppNextDisplayDensity((parsed as Record<string, unknown>).density);
+  } catch {
+    return "comfortable";
+  }
+}
+
+export function writeAppNextDisplayDensity(
+  storage: AppNextPreferenceStorage | null | undefined,
+  density: unknown,
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(APP_NEXT_DISPLAY_PREFERENCES_KEY, JSON.stringify({
+      version: 1,
+      density: normalizeAppNextDisplayDensity(density),
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}

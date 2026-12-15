@@ -25,7 +25,7 @@
 | 08 School scope | 8 | NOT_STARTED | Synthetic 검증만 가능; 실제 scope는 P1.5/위임계약 blocker. | 08-01 |
 | 09 Rules transition | 8 | NOT_STARTED | Candidate snapshot only; Active Rules 불변. | 09-01 |
 | 10 Dependency security | 8 | NOT_STARTED | 이전 audit의 tar High 1 및 Moderate. 최신 audit 후 호환 patch만. | 10-01 |
-| 11 Account/profile/settings | 6 | NOT_STARTED | Read-only screens reuse; 안전 후보 browser-only display setting. | 11-03 |
+| 11 Account/profile/settings | 6 | IN_PROGRESS | 11-03 browser-only 화면 간격 설정 구현·검증 완료. 11-01/02/04~06 미착수. | 11-01 |
 | 12 Workspace UI | 9 | NOT_STARTED | Lifecycle endpoint 전에는 운영 write UI 연결 금지. | 12-01 |
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
@@ -64,4 +64,5 @@
 
 | 날짜 | Task | Branch | Commit | Push | 상태/검증 | 다음 |
 |---|---|---|---|---|---|---|
-| 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |
+| 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | `9a9ee8d` | branch 기준 | worktree/refs 확인, Master Registry 및 인계 갱신 | 11-03 구현 시작 |
+| 2026-12-16 | 11-03 | `codex/feat-app-next-local-display-setting` | commit 전 | 미실행 | Browser-only comfortable/compact 표시 간격, localStorage schema, 설정 UI/테스트. `npm test`, typecheck PASS. | 11-01 |

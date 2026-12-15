@@ -4582,6 +4582,23 @@ const tests = [
     assert.equal(/\b(addDoc|setDoc|updateDoc|deleteDoc|writeBatch|runTransaction|onSnapshot|getDoc|getDocs)\b/.test(accountSource), false);
     assert.match(accountSource, /Auth write" value="0"/);
     assert.match(accountSource, /Firestore read\/write\/listener" value="0 \/ 0 \/ 0"/);
+    assert.match(accountSource, /name="app-next-density"/);
+    assert.match(accountSource, /settingControlCount: 1/);
+    assert.match(accountSource, /writeControlCount: 0/);
+  }],
+  ["app-next local display preference validates and persists only the supported density", () => {
+    const values = new Map();
+    const storage = {
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+    };
+    assert.equal(appNextAccountSettingsUtils.readAppNextDisplayDensity(storage), "comfortable");
+    assert.equal(appNextAccountSettingsUtils.writeAppNextDisplayDensity(storage, "compact"), true);
+    assert.equal(appNextAccountSettingsUtils.readAppNextDisplayDensity(storage), "compact");
+    assert.equal(appNextAccountSettingsUtils.writeAppNextDisplayDensity(storage, "forged"), true);
+    assert.equal(appNextAccountSettingsUtils.readAppNextDisplayDensity(storage), "comfortable");
+    assert.equal(appNextAccountSettingsUtils.readAppNextDisplayDensity({ getItem: () => "{broken", setItem() {} }), "comfortable");
+    assert.equal(appNextAccountSettingsUtils.writeAppNextDisplayDensity({ getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } }, "compact"), false);
   }],
   ["app-next account read-only policy allows active workspace null", () => {
     const policy = appNextAccountSettingsUtils.appNextAccountReadOnlyPolicy({
