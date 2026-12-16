@@ -4,7 +4,7 @@
 - 16-03은 전달된 metadata를 검사하며 파일/문서 내용은 읽지 않는다. 16-04는 예상 변경·충돌만 표시하고 apply/overwrite를 금지한다. 16-05는 `demo-myweb-restore-engine`의 Firestore Emulator(127.0.0.1:8086)에서 신규 생성, 재실행 멱등성, 다른 workspace 차단, 기존 문서 보호, 부분 실패 atomic rollback과 재시도를 확인했다.
 - 검증: backup unit 18/18, Emulator integration 5/5, 전체 `npm test`, `npm run typecheck`, `git diff --check` PASS.
 - Emulator 재실행 명령: `npx firebase emulators:exec --config firebase.restore-test.json --project demo-myweb-restore-engine --only firestore "node --test tests/firestore/backup-restore-engine.integration.mjs"`. `firebase-tools@15.39.0`이 Java 25 향후 요구 경고를 출력했으나 Java 21 Emulator 실행은 통과했다. Emulator는 종료됐으며 생성된 `firestore-debug.log`는 삭제하지 않고 보존했다.
-- package lock 변경과 운영 Firebase/Storage/file 접근은 0. P16-01~04 checkpoint `bf00bc9`, `19fff02`, `ca1246f` 및 문서 checkpoint를 push했다. 16-05 변경은 검증 후 checkpoint 예정. Phase 16 IN_PROGRESS; 다음은 16-06 backup 관리 UI 후보의 읽기 전용/무데이터동작 경계를 검토한다.
+- package lock 변경과 운영 Firebase/Storage/file 접근은 0. P16-01~04 checkpoints `bf00bc9`, `19fff02`, `ca1246f`와 16-05 checkpoint `801fd88`를 push했다. 16-05 checkpoint `801fd88` push 완료. Phase 16 IN_PROGRESS; 다음은 16-06 backup 관리 UI 후보의 읽기 전용/무데이터동작 경계를 검토한다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 재개
 
 - 사용자가 승인한 20-Phase Mega Batch를 main에서 직접 하지 않고 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356` 기반 새 branch/worktree `codex/mega-development-batch-01` (`C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`)에서 시작했다. 기준 `origin/main`은 최신 fetch에서 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 확인됐으며 통합 후보에 이미 조상으로 포함된다.

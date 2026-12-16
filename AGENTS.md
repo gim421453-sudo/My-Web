@@ -2,7 +2,7 @@
 
 - 별도 branch `codex/feat-synthetic-backup-manifest`에 후보 registry, manifest/integrity verifier, apply 없는 restore dry-run, demo Firestore Emulator 전용 transaction restore engine을 추가했다. 모든 restore ID는 fixture prefix이며 non-demo project/production scope를 거부한다.
 - Backup 회귀 18/18, isolated Emulator 5/5, `npm test`, `npm run typecheck`, `git diff --check` PASS. 신규/재시도/충돌/부분 실패/원자적 무변경을 확인했다. Java 25 향후 호환 warning은 있었으나 Java 21 실행 통과. 생성한 `firestore-debug.log`는 보존한다.
-- 16-01~04 checkpoints는 원격 push됨. 16-05 변경은 검증 후 checkpoint한다. Phase 16 다음 Task `16-06`은 운영 생성/삭제 없는 candidate 관리 UI 경계를 검토한다.
+- 16-01~05 checkpoint `801fd88`까지 원격 push 완료. Phase 16 다음 Task `16-06`은 운영 생성/삭제 없는 candidate 관리 UI 경계를 검토한다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 
 - 승인된 20-Phase 작업은 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356`에서 만든 `codex/mega-development-batch-01` worktree에서 진행한다. 시작 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`; main 변경 금지 및 운영/IAM/P1.5/실데이터/배포 제한은 Mega Batch 첨부를 따른다.
