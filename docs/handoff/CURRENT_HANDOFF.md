@@ -1,9 +1,10 @@
-## 2026-12-16 Phase 16-01~03 synthetic backup 후보
+## 2026-12-16 Phase 16-01~04 synthetic backup 후보
 
-- `codex/feat-synthetic-backup-manifest`에 target registry와 synthetic-only manifest validator를 추가했다. 확인되지 않은 timetable sets/periods schema와 audit log retention은 HOLD다. 토큰·암호·키·`.env`·로그·초대 원문·미승인 학교 intake·미확인 collection은 제외한다.
-- 16-03 verifier는 전달된 합성 메타데이터로 누락/추가 파일, 크기·checksum mismatch, 서비스/workspace mismatch, 중복 문서, 미해결 참조, 민감 필드명을 검사한다. 파일 및 문서 내용을 읽지 않으며 복구 apply도 없다. checksum bytes의 실제 유효성이나 복구 가능성을 보장하지 않는다.
-- 검증: manifest/verifier 14/14, 전체 `npm test`, `npm run typecheck`, `git diff --check` PASS. package lock 변경 및 운영 Firebase/Storage/file 접근은 0.
-- 16-01/02 코드 checkpoint `bf00bc9`, handoff checkpoint `765fc0c` push 완료. 16-03 변경은 검증 후 checkpoint 예정. Phase 16 IN_PROGRESS; 다음은 `16-04` 예상 추가/수정/conflict만 반환하는 restore dry-run이다.
+- `codex/feat-synthetic-backup-manifest`에 후보 target registry, synthetic-only manifest validator, metadata-only bundle verifier, restore dry-run planner를 추가했다. 미확인 timetable sets/periods schema와 audit retention은 HOLD다. 토큰·암호·키·`.env`·로그·초대 원문·미승인 school intake·미확인 collection은 제외한다.
+- 16-03은 전달된 metadata로 누락/추가 파일, 크기·checksum mismatch, service/workspace mismatch, 중복 문서, 참조, 민감 필드명 및 fixture ID만 확인한다. 실제 파일/문서 내용은 읽지 않는다.
+- 16-04는 합성 document ID/hash/schema 메타데이터로 예상 추가·수정·충돌·동일 항목을 분류한다. 기존 문서를 덮어쓰지 않으며 apply 금지, 사용자 승인 필요, schema mismatch 차단, rollback은 변경이 없으므로 보고서 폐기로 한정된다.
+- 검증: backup 관련 18/18, 전체 `npm test`, `npm run typecheck`, `git diff --check` PASS. package lock 변경과 운영 Firebase/Storage/file 접근은 0.
+- 16-01/02 checkpoint `bf00bc9`, handoff checkpoint `765fc0c`, 16-03 checkpoint `19fff02` push 완료. 16-04 변경은 검증 후 checkpoint 예정이다. Phase 16 IN_PROGRESS; 다음 `16-05`는 격리 Emulator에서 synthetic restore lifecycle/idempotency/cross-workspace 거부를 시험하는 별도 단계다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 재개
 
 - 사용자가 승인한 20-Phase Mega Batch를 main에서 직접 하지 않고 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356` 기반 새 branch/worktree `codex/mega-development-batch-01` (`C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`)에서 시작했다. 기준 `origin/main`은 최신 fetch에서 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 확인됐으며 통합 후보에 이미 조상으로 포함된다.
