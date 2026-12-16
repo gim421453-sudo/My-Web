@@ -69,5 +69,5 @@
 
 | 날짜 | Task | Branch | Commit | Push | 상태/검증 | 다음 |
 |---|---|---|---|---|---|---|
-| 2026-12-16 | 16-01~03 | `codex/feat-synthetic-backup-manifest` | `19fff02` | push 완료 | target registry + synthetic manifest/verifier 14/14, `npm test`, typecheck, diff check PASS; 실데이터 접근 없음 | 16-04 restore dry-run |
+| 2026-12-16 | 16-01~04 | `codex/feat-synthetic-backup-manifest` | `ca1246f` | push 완료 | target registry + manifest/verifier/restore planner 18/18, `npm test`, typecheck, diff check PASS; 실데이터 접근 없음 | 16-05 isolated emulator |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

@@ -2,7 +2,7 @@
 
 - 별도 branch `codex/feat-synthetic-backup-manifest`에 후보 target registry, synthetic-only manifest validator, metadata-only verifier, apply 없는 restore dry-run을 추가했다. 미확인 timetable schema와 audit retention은 HOLD다.
 - backup 전용 회귀 18/18, `npm test`, `npm run typecheck`, `git diff --check` PASS. 실제 파일/Firebase/Storage 접근, package lock 변경, 운영 backup/restore는 없다. 수정/추가를 실행하지 않고 모든 overwrite는 막으며 승인 필요를 표시한다.
-- 16-01/02 `bf00bc9`, handoff `765fc0c`, 16-03 `19fff02`는 push 완료. 16-04 변경은 검증 후 checkpoint한다. Phase 16 다음 Task `16-05`는 synthetic 격리 Emulator 검증이다.
+- 16-01/02 `bf00bc9`, handoff `765fc0c`, 16-03 `19fff02`는 push 완료. 16-04 checkpoint `ca1246f` push 완료. Phase 16 다음 Task `16-05`는 synthetic 격리 Emulator 검증이다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 
 - 승인된 20-Phase 작업은 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356`에서 만든 `codex/mega-development-batch-01` worktree에서 진행한다. 시작 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`; main 변경 금지 및 운영/IAM/P1.5/실데이터/배포 제한은 Mega Batch 첨부를 따른다.
