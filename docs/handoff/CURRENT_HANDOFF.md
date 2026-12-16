@@ -1,3 +1,7 @@
+## 2026-12-17 복구 adapter 보안 감사 — 실행 차단
+
+- `8498a51`에서 재개. 보안 통합 후보 `637e763`은 현재 브랜치의 조상이다. 복구 엔진의 projectId/emulatorHost 및 transaction store가 모두 호출자 제공이므로 실제 연결을 증명하지 못한다. 이 경로를 `restore-adapter-untrusted`로 차단했고 호출자 위조 값에도 transaction이 호출되지 않는 회귀를 추가했다.
+- 기존 Emulator 5/5는 이전 구현의 결과이며 현재 차단된 엔진에 그대로 적용되지 않는다. 신뢰할 수 있는 Emulator 전용 adapter와 credential guard, idempotency/concurrency/rollback 재검증이 필요하다. Phase 16-05는 재검증 대기, Phase 16/17 확장은 미완료다. 다음은 adapter 경계 설계 및 테스트다.
 ## 2026-12-16 Phase 16-01~05 synthetic backup 후보
 
 - `codex/feat-synthetic-backup-manifest`에 후보 target registry, synthetic-only manifest validator, metadata-only verifier, restore dry-run, demo Emulator 전용 restore engine을 추가했다. 미확인 timetable sets/periods schema와 audit retention은 HOLD다. 토큰·암호·키·`.env`·로그·초대 원문·미승인 school intake·미확인 collection은 제외한다.
