@@ -1,6 +1,8 @@
-const ROOT_KEYS = new Set(["version", "bundleId", "createdAt", "entries"]);
-const ENTRY_KEYS = new Set(["path", "category", "sizeBytes", "sha256"]);
-const CATEGORIES = new Set(["firestore-export", "auth-metadata", "storage-metadata", "rules", "indexes", "release-manifest", "app-artifact"]);
+import { getBackupTarget, isManifestTargetAllowed } from "./backup-target-registry.mjs";
+
+const ROOT_KEYS = new Set(["version", "serviceId", "scope", "bundleId", "createdAt", "entries"]);
+const ENTRY_KEYS = new Set(["path", "targetId", "category", "documentCount", "sizeBytes", "sha256"]);
+
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/;
@@ -33,6 +35,8 @@ export function validateBackupManifest(value) {
     return Object.freeze({ ok: false, errors: Object.freeze(["manifest-shape-invalid"]), entryCount: 0, totalBytes: 0 });
   }
   if (value.version !== 1) errors.push("manifest-version-unsupported");
+  if (value.serviceId !== "my-web") errors.push("service-id-unsupported");
+  if (value.scope !== "synthetic") errors.push("scope-not-synthetic");
   if (typeof value.bundleId !== "string" || !SAFE_ID.test(value.bundleId)) errors.push("bundle-id-invalid");
   if (typeof value.createdAt !== "string" || !ISO_DATE.test(value.createdAt) || Number.isNaN(Date.parse(value.createdAt))) errors.push("created-at-invalid");
   if (!Array.isArray(value.entries) || value.entries.length > 1000) {
@@ -50,7 +54,13 @@ export function validateBackupManifest(value) {
     if (!validRelativePath(entry.path)) errors.push("entry-path-invalid");
     else if (paths.has(entry.path)) errors.push("entry-path-duplicate");
     else paths.add(entry.path);
-    if (!CATEGORIES.has(entry.category)) errors.push("entry-category-unsupported");
+    const target = getBackupTarget(entry.targetId);
+    if (!target || !isManifestTargetAllowed(entry.targetId)) errors.push("entry-target-unsupported");
+    else {
+      if (target.category !== entry.category) errors.push("entry-category-unsupported");
+      if (typeof entry.path === "string" && !entry.path.startsWith(`bundle/${entry.targetId}/`)) errors.push("entry-target-mismatch");
+    }
+    if (!Number.isSafeInteger(entry.documentCount) || entry.documentCount < 0) errors.push("entry-document-count-invalid");
     if (!Number.isSafeInteger(entry.sizeBytes) || entry.sizeBytes < 0) errors.push("entry-size-invalid");
     else {
       totalBytes += entry.sizeBytes;
@@ -71,6 +81,7 @@ export function createBackupRestoreDryRun(value) {
   return Object.freeze({
     acceptedForReview: validation.ok,
     manifestVersion: validation.ok ? value.version : null,
+    serviceId: validation.ok ? value.serviceId : null,
     entryCount: validation.entryCount,
     totalBytes: validation.totalBytes,
     errors: validation.errors,

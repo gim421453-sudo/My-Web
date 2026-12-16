@@ -1,8 +1,9 @@
-## 2026-12-16 Phase 16-02 synthetic backup manifest 후보
+## 2026-12-16 Phase 16-01 대상 Registry 및 16-02 manifest 보강
 
-- `codex/feat-synthetic-backup-manifest`에서 pure `scripts/backup-manifest-validator.mjs`와 6개 Node test를 추가했다. versioned allowlist, entry metadata/path traversal·secret/log/path duplicate, checksum 형식, 크기와 합계를 검증한다. Dry-run은 review summary만 반환하고 operations는 빈 배열, applyAllowed/sourceFilesRead/dataWritten/checksumContentVerified는 false다.
-- 합성 fixture만 사용. 실제 파일/Firestore/Storage, credential, backup, restore apply는 사용하지 않았다. Manifest의 checksum 값 모양만 검사하며 실제 content와 대조하지 않는다. 전체 `npm test` 및 typecheck PASS; standalone validator 6/6 PASS; lockfile diff 0. `npm ci`는 796 packages 설치했으나 네 optional install script가 npm allowScripts 제한으로 미실행 경고를 냈다.
-- Phase 16은 IN_PROGRESS다. 16-01 대상 Registry, 실제 보존주기/승인, backup/restore 저장소 연동은 미착수; 이 후보는 복구 가능성이나 실제 backup 보장을 의미하지 않는다. 다음 Task 16-01 또는 더 작은 독립 App Next task `11-01`.
+- `codex/feat-synthetic-backup-manifest`에 `scripts/backup-target-registry.mjs`를 추가해 확인된 Firestore 사용자/workspace/member/notice/schedule/timetable/settings 분류, 제한된 저장소 artifact 및 메타데이터 후보를 등록했다. Timetable sets/periods는 legacy schema 확인 HOLD, audit log는 retention 검토 HOLD다. 제외 범위에 토큰·암호·키·`.env`·로그·초대 원문·미승인 학교 intake·미확인 collection을 명시했다.
+- Registry와 manifest는 synthetic `my-web` scope만 허용한다. 등록 target ID/category/path와 document count, 크기, checksum 문자열 형식을 검사한다. Dry-run은 operations 없음, apply 금지, source read/write 없음이다. 이는 실제 백업 대상 승인, 내용 무결성, 보존정책, 복구 보장을 뜻하지 않는다.
+- 검증: standalone manifest 8/8, `npm test`, `npm run typecheck`, `git diff --check` PASS. synthetic fixture만 사용했고 package lockfile은 변경하지 않았다. 개별 Firebase/Storage/운영 파일 접근은 0.
+- Phase 16은 IN_PROGRESS. 이 branch의 현재 변경은 검증 후 별도 checkpoint 예정. 다음 작은 Task는 `16-03` synthetic 누락/손상/checksum/version validator다. 실제 백업/복구, retention, 운영 연동은 미완료다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 재개
 
 - 사용자가 승인한 20-Phase Mega Batch를 main에서 직접 하지 않고 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356` 기반 새 branch/worktree `codex/mega-development-batch-01` (`C:\Users\alswn\.codex\worktrees\mega-development-batch-01\My-Web`)에서 시작했다. 기준 `origin/main`은 최신 fetch에서 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 확인됐으며 통합 후보에 이미 조상으로 포함된다.

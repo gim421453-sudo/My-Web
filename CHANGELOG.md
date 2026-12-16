@@ -9,7 +9,7 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
-- Added: 합성 backup manifest의 metadata/path/checksum 형식 검증과 실제 복구를 수행하지 않는 dry-run 요약기를 추가했습니다. 실제 backup/restore 기능은 포함하지 않습니다.
+- Added: 확인 가능한 후보 데이터 경로 Registry와 My Web synthetic 전용 manifest 검증을 추가했습니다. apply 없는 dry-run만 제공하며 실제 데이터 접근이나 backup/restore는 하지 않습니다.
 - Security: H–N/O–X 보안 후보와 의존성 remediation을 별도 branch에서 검증하고 통합 후보에 결합했습니다. 통합 회귀 결과와 main 차단 조건은 `docs/security-integrity-dependency-integration-20261212.md`에 기록했습니다.
 - Security: Critical audit 결과는 0으로 줄었으나 tar High 1개와 Moderate 결과가 남아 dependency remediation은 PARTIAL입니다. 활성 Rules의 workspace lifecycle 및 legacy invite 직접 쓰기, endpoint/writer cutover와 P1.5 미완료로 main 통합은 차단합니다.
 - Test: 통합 후보에서 Functions 559/559, candidate 17/17·15/15, Trusted Rules 147/147, Active Rules 171/171, Browser 35/35 및 release/manifest/predeploy/App Next 전체 gate를 통과했습니다. 운영 설정과 Active Rules는 변경하지 않았습니다.

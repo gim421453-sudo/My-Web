@@ -30,7 +30,7 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-02 synthetic manifest validator 및 apply 없는 dry-run 후보 구현·6/6 검증. 16-01 실제 대상/정책 Registry는 미완료. | 16-01 |
+| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01 후보 대상 Registry(미확인 schema/retention HOLD)와 16-02 synthetic-only validator/dry-run. 실제 backup/apply 미구현. | 16-03 |
 | 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
@@ -43,6 +43,11 @@
 - `00-04 COMPLETE`: 읽기전용 조사 두 건을 독립 위임해 결과 수신; 충돌 파일을 공유 수정하지 않음.
 - `00-05 COMPLETE`: Phase 단위 독립 branch, 집중검사, 명시 checkpoint 규칙 등록.
 
+### Phase 16 진행 상황
+
+- `16-01` 후보 Registry는 확인 가능한 경로 분류만 담는다. timetable sets/periods의 실제 schema와 audit log retention은 HOLD로 두고 미확인 자료를 승인 대상으로 만들지 않는다.
+- `16-02`는 synthetic manifest allowlist/path/target/category/count/size/checksum 형식 검사와 no-apply dry-run만 수행한다. checksum content verification과 실제 source read/write는 하지 않는다.
+- 다음 `16-03`은 fixture 전용 누락·손상·checksum mismatch·지원하지 않는 버전 검증으로 진행한다. P16-04+의 restore engine/UI/storage adapter는 별도 안전성 확인 대상이다.
 ### 읽기전용 gap 조사
 
 - Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
@@ -64,4 +69,5 @@
 
 | 날짜 | Task | Branch | Commit | Push | 상태/검증 | 다음 |
 |---|---|---|---|---|---|---|
+| 2026-12-16 | 16-01/02 | `codex/feat-synthetic-backup-manifest` | 검증 후 기입 | 검증 후 push | target registry + synthetic manifest 8/8, `npm test`, typecheck, diff check PASS; 실데이터 접근 없음 | 16-03 integrity validator |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

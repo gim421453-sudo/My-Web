@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createBackupRestoreDryRun, validateBackupManifest } from "./backup-manifest-validator.mjs";
+import { getBackupTargetRegistry } from "./backup-target-registry.mjs";
 
 const validManifest = () => ({
   version: 1,
+  serviceId: "my-web",
+  scope: "synthetic",
   bundleId: "fixture-bundle-001",
   createdAt: "2026-12-16T00:00:00Z",
   entries: [
-    { path: "bundle/rules/firestore.rules", category: "rules", sizeBytes: 42, sha256: "a".repeat(64) },
-    { path: "bundle/firestore/workspaces.json", category: "firestore-export", sizeBytes: 100, sha256: "b".repeat(64) },
+    { path: "bundle/firestore-rules/firestore.rules", targetId: "firestore-rules", category: "rules", documentCount: 0, sizeBytes: 42, sha256: "a".repeat(64) },
+    { path: "bundle/workspace-documents/workspaces.json", targetId: "workspace-documents", category: "firestore-export", documentCount: 2, sizeBytes: 100, sha256: "b".repeat(64) },
   ],
 });
 
@@ -44,10 +47,10 @@ test("rejects unsupported version, malformed time, category and checksum", () =>
 test("rejects absolute, traversal, secret-bearing, log and duplicate paths", () => {
   const manifest = validManifest();
   manifest.entries.push(
-    { path: "../outside.json", category: "firestore-export", sizeBytes: 1, sha256: "c".repeat(64) },
-    { path: "bundle/token.json", category: "auth-metadata", sizeBytes: 1, sha256: "d".repeat(64) },
-    { path: "bundle/run.log", category: "app-artifact", sizeBytes: 1, sha256: "e".repeat(64) },
-    { path: manifest.entries[0].path, category: "rules", sizeBytes: 1, sha256: "f".repeat(64) },
+    { path: "../outside.json", targetId: "workspace-documents", category: "firestore-export", documentCount: 1, sizeBytes: 1, sha256: "c".repeat(64) },
+    { path: "bundle/auth-user-metadata/token.json", targetId: "auth-user-metadata", category: "auth-metadata", documentCount: 1, sizeBytes: 1, sha256: "d".repeat(64) },
+    { path: "bundle/release-manifest/run.log", targetId: "release-manifest", category: "release-manifest", documentCount: 0, sizeBytes: 1, sha256: "e".repeat(64) },
+    { path: manifest.entries[0].path, targetId: "firestore-rules", category: "rules", documentCount: 0, sizeBytes: 1, sha256: "f".repeat(64) },
   );
   const errors = validateBackupManifest(manifest).errors;
   assert.ok(errors.includes("entry-path-invalid"));
@@ -63,6 +66,25 @@ test("dry-run produces a review summary and never emits apply operations", () =>
   assert.equal(result.checksumContentVerified, false);
   assert.equal(result.sourceFilesRead, false);
   assert.equal(result.dataWritten, false);
+});
+
+test("registry lists reviewed data classes but does not authorize production access", () => {
+  const registry = getBackupTargetRegistry();
+  assert.equal(registry.serviceId, "my-web");
+  assert.equal(registry.performsReads, false);
+  assert.equal(registry.performsWrites, false);
+  assert.equal(registry.authorizesProductionBackup, false);
+  assert.ok(registry.exclusions.includes("auth-tokens"));
+  assert.ok(registry.targets.some((target) => target.status === "hold-schema-verification"));
+});
+
+test("manifest requires My Web synthetic scope and a registered target path", () => {
+  const manifest = validManifest();
+  manifest.scope = "production";
+  manifest.entries[0].targetId = "workspace-timetable-sets-periods";
+  const errors = validateBackupManifest(manifest).errors;
+  assert.ok(errors.includes("scope-not-synthetic"));
+  assert.ok(errors.includes("entry-target-unsupported"));
 });
 
 test("invalid synthetic input is never accepted for restore review", () => {
