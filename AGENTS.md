@@ -2,7 +2,7 @@
 
 - `codex/feat-synthetic-backup-manifest`에 후보 target registry와 synthetic-only manifest validator를 추가했다. 확인하지 못한 timetable sets/periods schema와 audit log retention은 HOLD로 분류한다. credential/token/log/raw invite/미승인 school intake는 제외한다.
 - `npm test`, `npm run typecheck`, standalone manifest 8/8, `git diff --check` PASS. 실제 파일/Firebase/Storage read/write, 운영 backup/restore 및 package lock 변경은 없다. Registry는 production 권한이나 실제 backup 승인 문서가 아니다.
-- Phase 16 IN_PROGRESS; 다음 Task `16-03` synthetic integrity validation. 자세한 상태는 Master Registry와 CURRENT_HANDOFF를 본다.
+- Checkpoint `bf00bc9`를 feature branch에 push했다. Phase 16 IN_PROGRESS; 다음 Task `16-03` synthetic integrity validation. 자세한 상태는 Master Registry와 CURRENT_HANDOFF를 본다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 
 - 승인된 20-Phase 작업은 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356`에서 만든 `codex/mega-development-batch-01` worktree에서 진행한다. 시작 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`; main 변경 금지 및 운영/IAM/P1.5/실데이터/배포 제한은 Mega Batch 첨부를 따른다.
