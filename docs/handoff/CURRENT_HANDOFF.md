@@ -1,6 +1,6 @@
 ## 2026-12-17 Phase 17-02 service target selector and manifest hardening
 
-- **상태: COMPLETE / candidate only; feature checkpoint/push는 완료 후 refs에서 기록한다.** 시작 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `a2b958cf5bdfe93f5f8f9dac8a23e6764420ea83`; `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지. 최종 branch SHA는 Git refs로 확인한다.
+- **상태: COMPLETE / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `a2b958cf5bdfe93f5f8f9dac8a23e6764420ea83`; feature checkpoint `0d99b2feb0c848e27b14a72cf4afa2c93c2c3bb6` push 완료. push 직후 local/origin feature refs가 일치했고 `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 그대로였다. handoff 동기화 commit 이후 최신 SHA는 Git refs에서 확인한다.
 - MY WEB을 필수 root target으로 하고 `MY WEB`, `MY WEB + Record`, `MY WEB + Chat`, `MY WEB + Record + Chat` 네 조합만 허용한다. Record/Chat 단독 구성, 중복/알 수 없는 ID는 provider를 부르기 전에 차단한다. UI에 preset button과 필수 MY WEB 표시를 추가했다.
 - Provider 결과의 service ID/status/code/schema/count/size/validation을 검증하고 허용 필드만 반환한다. 결과 및 manifest 서비스 순서를 정규화한다. 전체 상태 불일치, MY WEB 누락, 미선택 서비스 간 참조 및 잘못된 참조를 거부하며 reference 객체는 세 개 허용 필드만 유지한다.
 - 수정 파일: `scripts/service-integration-contract.mjs`, `.d.mts`, `scripts/test-service-integration-contract.mjs`, `src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx`, `tests/browser/recovery-ui.e2e.test.mjs`, `tests/browser/vite.recovery.config.cjs`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, `docs/integration.md`, 본 파일.

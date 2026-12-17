@@ -89,5 +89,5 @@
 | 2026-12-17 | 16-10 storage adapter | `codex/feat-synthetic-backup-manifest` | `55e6455` | push 완료 | adapter unit 6/6, test 39/39, typecheck/build/diff PASS; network/disk access 0 | 16-11 scheduler/retention |
 | 2026-12-17 | 16-11 scheduler/retention | `codex/feat-synthetic-backup-manifest` | `16d13ab` | push 완료 | scheduler/retention unit 6/6, test 45/45, typecheck/build/diff PASS; timer/file deletion 0 | 17-01 service registry |
 | 2026-12-17 | 17-01 service registry | `codex/feat-synthetic-backup-manifest` | `a2b958c` | push 완료 | service contract 12/12, test 57/57, typecheck/build/diff PASS; network/auth 0 | 17-02 mock target selector |
-| 2026-12-17 | 17-02 target selector/manifest | `codex/feat-synthetic-backup-manifest` | checkpoint pending | pending | service 13/13, root 58/58, typecheck/build/diff PASS, Browser 36/36, 8 viewport PASS; no live integration | 17-03 capability/partial recovery preview |
+| 2026-12-17 | 17-02 target selector/manifest | `codex/feat-synthetic-backup-manifest` | `0d99b2f` | push 완료 | service 13/13, root 58/58, typecheck/build/diff PASS, Browser 36/36, 8 viewport PASS; no live integration | 17-03 capability/partial recovery preview |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

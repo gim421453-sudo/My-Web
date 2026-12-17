@@ -3,7 +3,7 @@
 - 작업 branch `codex/feat-synthetic-backup-manifest`, 시작 checkpoint `a2b958c`; MY WEB 기준 대상 고정과 MY WEB / +Record / +Chat / +Record+Chat 네 조합을 mock selector와 contract에 반영했다. Record/Chat 단독 target은 provider 실행 전에 차단한다.
 - provider 결과는 서비스 ID·status·schema·count·size·validation allowlist로 검증한다. 서비스 결과 및 manifest 순서를 정규화하고 overallStatus 불일치, MY WEB 누락, 잘못된 교차 참조를 거부한다. cross-reference 객체는 허용 필드만 복사한다.
 - 관리자 보호 Preview UI에 target presets와 필수 MY WEB 표시를 추가했다. 인증/SSO/OAuth/token, 타 저장소 read, network call, external data collection, restore apply는 없다.
-- 검증: service contract 13/13, `npm test` 58/58, typecheck/build/diff PASS, Browser Emulator suite 36/36, 320·375·390·768·1024·1280·1440·1920 viewport overflow 0. 기존 build 경고 및 Firebase CLI의 Java 25 future warning 유지.
+- 검증: service contract 13/13, `npm test` 58/58, typecheck/build/diff PASS, Browser Emulator suite 36/36, 320·375·390·768·1024·1280·1440·1920 viewport overflow 0. 기존 build 경고 및 Firebase CLI의 Java 25 future warning 유지. Feature checkpoint `0d99b2f` push 완료.
 - Emulator 로그와 Browser artifact는 `F:\dev\My-Web\tmp\p17-02-*`에 보존했다. worktree의 기존 `firestore-debug.log`는 보존 사본과 SHA가 일치하며 수정/삭제하지 않았다. 후속: 17-03 mock capability matrix 및 partial recovery preview. 운영 service connection은 별도 승인 전 구현하지 않는다.
 
 ## 2026-12-17 Phase 16-11 virtual scheduler and retention dry-run
