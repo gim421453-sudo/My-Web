@@ -1,3 +1,10 @@
+## 2026-12-17 Phase 16-07 synthetic operations dashboard
+
+- 기존 보호된 `admin-preview` route 아래 synthetic operations preview를 추가했다. 상태 공급자는 고정 fixture만 사용하며 미연결·미확인 상태와 합성 정상/저하 시나리오를 표시한다. 6개 운영 모드 후보 및 기능 상태 Registry 필터/정렬을 제공한다.
+- 운영 시스템/인증/Firestore/Functions/외부 서비스 조회·설정 변경은 없다. 운영 모드 선택은 문구 미리보기만 바꾸고 권한을 늘리지 않는다. 서버 판정 불가 상태는 UNKNOWN/NOT_CONNECTED, 복구는 BLOCKED다.
+- 전체 `npm test` PASS(backup/preview Node suite 26/26), typecheck PASS, phase preview guard 3/3 PASS, Vite 임시 build PASS, diff check PASS. 기존 classic-script/use-client 및 chunk-size warning 유지. Browser/Emulator E2E는 NOT RUN.
+- 다음: 16-08 synthetic error center. 운영 오류 수집/티켓 생성 및 외부 전송은 미구현. Cross-device readiness: `READY_WITH_WARNINGS`.
+
 ## 2026-12-17 Phase 16-06 synthetic backup management preview
 
 - `codex/feat-synthetic-backup-manifest`의 기존 `admin-preview` 보호 경로 안에 합성 전용 백업 관리 UI를 추가했다. Dashboard 요약, 검색/서비스·상태·날짜·크기 필터 및 정렬/페이지, 상세 metadata, 복구 dry-run 요약과 충돌 보호, 상태/유형/날짜별 이력, JSON/CSV/인쇄 보고서를 제공한다. 빈 상태와 조회 오류는 로컬 예시 상태로 전환한다.

@@ -8,6 +8,7 @@ import {
   appNextAdminPreviewPolicySnapshot,
 } from "./appNextRouteUtils";
 import { AppNextSyntheticBackupPreview } from "./AppNextSyntheticBackupPreview";
+import { AppNextSyntheticOperationsPreview } from "./AppNextSyntheticOperationsPreview";
 
 function valueOrDash(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
@@ -67,6 +68,7 @@ export function AppNextAdminAccessPreview() {
       </p>
     </section>
     <AppNextSyntheticBackupPreview />
+    <AppNextSyntheticOperationsPreview />
     </>
   );
 }

@@ -248,6 +248,9 @@ button.secondary {
 .backup-integrity-warning { background: #fef3c7; color: #92400e; }
 .backup-integrity-failed { background: #fee2e2; color: #991b1b; }
 .backup-integrity-not_verified, .backup-integrity-unsupported { background: #e2e8f0; color: #334155; }
+.backup-integrity-connected, .backup-integrity-available { background: #dcfce7; color: #166534; }
+.backup-integrity-degraded, .backup-integrity-maintenance { background: #fef3c7; color: #92400e; }
+.backup-integrity-not_connected, .backup-integrity-blocked, .backup-integrity-disabled { background: #e2e8f0; color: #334155; }
 
 .backup-preview-detail,
 .backup-preview-history {

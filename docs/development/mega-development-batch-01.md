@@ -30,7 +30,7 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01~05 synthetic registry/validator/verifier/dry-run/demo Emulator adapter; 16-06 보호된 admin preview에 합성 UI. 운영 backup/apply 미구현. | 16-07 |
+| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01~05 synthetic registry/validator/verifier/dry-run/demo Emulator adapter; 16-06 backup UI, 16-07 operations preview. 운영 연결/apply 미구현. | 16-08 |
 | 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
@@ -49,6 +49,8 @@
 - `16-02`는 synthetic manifest allowlist/path/target/category/count/size/checksum 형식 검사와 no-apply dry-run만 수행한다. checksum content verification과 실제 source read/write는 하지 않는다.
 - `16-03`은 metadata-only verifier다. `16-04`는 fixture metadata restore plan만 반환하며 apply/overwrite를 차단한다. `16-05` synthetic restore engine은 `demo-myweb-restore-engine`, loopback 8086 Emulator에서 신규/동일 재시도/다른 workspace 차단/기존 데이터 보호/부분 실패 atomic rollback을 검증했다. backup 회귀 18/18, emulator 5/5. emulator가 종료되고 `firestore-debug.log`는 보존됐다. Java 21 실행 PASS, firebase-tools Java 25 future warning. 다음 `16-06`은 운영 생성/삭제가 없는 UI 후보 경계를 검토한다.
 - `16-06 IN_PROGRESS`: 기존 `admin-preview`의 RequireAuth/ProtectedRoute(admin) 아래에 synthetic-only UI를 추가했다. Dashboard count/error/recent, 검색, service/status/date range filter, date/size sort, pagination/reset, detail/collection/file metadata, 5-state integrity status, restore dry-run/conflict protection, filtered synthetic history, safe JSON/CSV/print, empty/error examples를 포함한다. UID/path/document ID/checksum 원문은 숨기고 export에서 제외하며 CSV formula-leading values를 escape한다. `npm test` PASS(backup/preview Node suite 23/23 포함), typecheck PASS, preview guard 4/4, temporary Vite build PASS, diff check PASS. Build의 기존 classic script/use client 및 chunk size warning은 남았다. UI Browser/Emulator E2E는 NOT RUN. 모든 값은 fixture이며 운영 접근/쓰기와 restore apply는 없다. 다음은 `16-07` synthetic operations dashboard.
+- `16-06` 완료: checkpoint `cd2702b`, handoff push는 2026-12-17 기록 참조. 상세 기능과 검증 결과는 최신 handoff에 기록했다.
+- `16-07 IN_PROGRESS`: 보호된 admin preview에 synthetic operations dashboard. 실제 연결 미확인 영역 `UNKNOWN`/`NOT_CONNECTED`, 운영 모드 6종은 로컬 안내 문구만 미리보기, feature registry filter/sort를 제공한다. Auth/Firestore/Functions/외부 서비스 조회 및 모드 설정은 없다. `npm test` PASS(backup/preview Node suite 26/26), typecheck PASS, guard 3/3, temporary Vite build PASS, diff check PASS. UI Browser/Emulator E2E는 NOT RUN. 다음 `16-08` synthetic error center.
 ### 읽기전용 gap 조사
 
 - Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
@@ -73,4 +75,5 @@
 | 2026-12-16 | 16-01~05 | `codex/feat-synthetic-backup-manifest` | `801fd88` | push 완료 | backup unit 18/18, isolated Emulator 5/5, `npm test`, typecheck, diff check PASS; 운영 접근 없음 | 16-06 UI boundary review |
 | 2026-12-17 | 16-05 adapter audit | `codex/feat-synthetic-backup-manifest` | `4682d1a` | push 완료 | adapter 내부 demo/loopback 검증, Emulator 6/6, root test/typecheck/diff PASS | 16-06 synthetic UI |
 | 2026-12-17 | 16-06 UI | `codex/feat-synthetic-backup-manifest` | `cd2702b` + docs | push 완료 | preview guard 4/4, test 23/23, typecheck/build/diff PASS; 운영 연결 0 | 16-07 synthetic ops dashboard |
+| 2026-12-17 | 16-07 ops dashboard | `codex/feat-synthetic-backup-manifest` | pending | pending | operations guard 3/3, test 26/26, typecheck/build/diff PASS; 운영 연결 0 | 16-08 synthetic error center |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

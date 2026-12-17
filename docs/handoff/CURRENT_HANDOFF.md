@@ -1,3 +1,12 @@
+## 2026-12-17 Phase 16-07 synthetic operations dashboard
+
+- **상태: IN_PROGRESS / candidate only.** 작업 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `6f61f2b`. Phase 16-06 UI checkpoint는 원격과 동기화됐고 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- `admin-preview` 보호 경로에 합성 운영 Dashboard를 추가했다. System/Auth/Firestore/Functions/sync/backup/restore/external services 상태, 최근 오류 예시, 실제 운영 모드 미확인과 last healthy UNKNOWN을 표시한다. 상태 시나리오(미확인/합성 정상/합성 저하), 6개 운영 모드 정책 미리보기, 공지/일정/시간표/계정/Workspace/백업 기능 Registry 상태 필터·정렬을 제공한다.
+- 파일: `src/app-next/AppNextSyntheticOperationsPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `src/app-next/styles.css`, `scripts/test-synthetic-operations-preview.mjs` 신규, `package.json` 수정. 운영 connector/저장 코드 없음.
+- 검증: `npm test` PASS (backup + preview Node suite 26/26 및 기존 전체 검사), `npm run typecheck` PASS, operations preview guard 3/3 PASS, `npx vite build --outDir "$env:TEMP\\phase16-07-ops-build"` PASS, `git diff --check` PASS. 기존 classic script/use client 및 >500 KB chunk warning 유지. Browser/Emulator E2E는 NOT RUN.
+- 실제 운영 상태 read/write 0, 외부 service 연결 0. 정상·저하 예시는 fixture라 실제 health 증거가 아니다. 모드 선택은 화면 문구만 바꾸며 server authorization은 그대로 필요하고, 상태 조회 실패는 UNKNOWN/NOT_CONNECTED로 유지한다. 운영 제어·권한 상승 기능은 없다.
+- 다음: 16-08 synthetic error center. 운영 오류 수집·실제 티켓 생성·외부 전송은 구현하지 않는다. Cross-device readiness: `READY_WITH_WARNINGS`.
+
 ## 2026-12-17 Phase 16-06 synthetic backup management UI
 
 - **상태: IN_PROGRESS / candidate only.** `codex/feat-synthetic-backup-manifest`, 시작 HEAD `0c70f4a`, 기능 checkpoint `cd2702b`, 문서 checkpoint `eaf67dc`와 원격 동기화 기록 `962ede2`; 모두 feature branch에 push했다. 마지막 push 후 local/origin 일치를 확인했다. 최신 ref는 Git에서 확인하며 `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
@@ -5,7 +14,8 @@
 - 파일: `src/app-next/AppNextSyntheticBackupPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `src/app-next/styles.css`, `scripts/test-synthetic-backup-preview.mjs` 신규, `package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, 본 handoff 수정.
 - 검증: `npm test` PASS (backup 포함 Node test 23/23 및 기존 전체 검사), `npm run typecheck` PASS, focused preview guard 4/4 PASS, `git diff --check` PASS, `npx vite build --outDir "$env:TEMP\\phase16-06-ui-build"` PASS. Build에는 기존 classic script/use client 경고와 >500 KB chunk 경고가 남았다. 테스트 Emulator와 Browser E2E는 이 UI 단계에서 실행하지 않았다.
 - 모든 데이터는 코드 안의 합성 fixture다. 실제 Firebase/Storage/파일 read/write, backup CRUD, restore apply, 외부 송신은 0. checksum은 전달 metadata의 표시만 하고 실제 파일 bytes를 검증했다고 주장하지 않는다. Dashboard의 복구 검토 가능은 예시 분류이며 운영 승인/실행 권한이 아니다. 로그인 UI의 실제 브라우저 역할 경로와 보조공학 검증은 `NOT RUN`.
-- 다음 할 일: 16-07 synthetic operations dashboard task. 이후 16-08 synthetic error center, 16-09 adapter candidate, 16-10 reports 기준을 검토한다. 운영 연결은 별도 승인/보안 계약이 필요하다. Cross-device readiness: `READY_WITH_WARNINGS`.
+- 16-06 feature checkpoint `cd2702b`와 문서 sync 기록 `962ede2`, 최신 handoff commit `6f61f2b`까지 push 확인. 최신 branch ref는 Git에서 확인한다.
+- 당시 다음 할 일이었던 16-07 진행은 위 최신 기록을 따른다.
 
 ## 2026-12-17 Phase 16-05 Emulator adapter 재구성
 
