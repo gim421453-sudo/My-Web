@@ -1,3 +1,13 @@
+## 2026-12-17 Phase 17-02 service target selector and manifest hardening
+
+- **상태: COMPLETE / candidate only; feature checkpoint/push는 완료 후 refs에서 기록한다.** 시작 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `a2b958cf5bdfe93f5f8f9dac8a23e6764420ea83`; `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지. 최종 branch SHA는 Git refs로 확인한다.
+- MY WEB을 필수 root target으로 하고 `MY WEB`, `MY WEB + Record`, `MY WEB + Chat`, `MY WEB + Record + Chat` 네 조합만 허용한다. Record/Chat 단독 구성, 중복/알 수 없는 ID는 provider를 부르기 전에 차단한다. UI에 preset button과 필수 MY WEB 표시를 추가했다.
+- Provider 결과의 service ID/status/code/schema/count/size/validation을 검증하고 허용 필드만 반환한다. 결과 및 manifest 서비스 순서를 정규화한다. 전체 상태 불일치, MY WEB 누락, 미선택 서비스 간 참조 및 잘못된 참조를 거부하며 reference 객체는 세 개 허용 필드만 유지한다.
+- 수정 파일: `scripts/service-integration-contract.mjs`, `.d.mts`, `scripts/test-service-integration-contract.mjs`, `src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx`, `tests/browser/recovery-ui.e2e.test.mjs`, `tests/browser/vite.recovery.config.cjs`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, `docs/integration.md`, 본 파일.
+- 검증: focused service contract 13/13, `npm test` 58/58, typecheck PASS, temporary Vite build PASS, `git diff --check` PASS, Browser Emulator suite 36/36 PASS. 합성 화면 E2E에서 320/375/390/768/1024/1280/1440/1920px 문서 가로 넘침 0. 기존 build의 classic-script/use-client/chunk-size warning 및 Firebase CLI Java 25 future warning은 남는다.
+- 실행 환경 해결: sandbox가 worktree의 기존 `firestore-debug.log`, Vite 기본 `node_modules/.vite`, Playwright 기본 browser-cache 경로에 쓰지 못해 발생한 `EPERM`/browser 미발견은 각각 별도 task `tmp` log/cache/artifact 경로와 이미 설치된 Chromium 1243을 지정해 해결했다. Firebase CLI configstore는 임시 `USERPROFILE`을 사용하고 `FIREBASE_EMULATORS_PATH`는 기존 emulator JAR cache를 가리켰다. 개인 config를 변경하지 않았다. 기존 worktree 및 main의 로그는 수정/삭제하지 않았고 Emulator/Vite listener는 종료 확인했다.
+- 운영 연결·OAuth/token·타 프로젝트 저장소 접근·외부 데이터·실제 restore/apply는 0. UI와 결과는 synthetic/mock candidate다. 다음 작업: 17-03 mock capability matrix 및 service별 partial recovery preview 계약 검토. 모바일 실기기/스크린리더/외부 브라우저 QA는 `MANUAL_REQUIRED`; 운영 통합은 별도 계약과 승인 전 차단.
+
 ## 2026-12-17 Phase 17-01 service registry and mock integration
 
 - **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `16d13ab`; Phase 16-11 checkpoint push 완료. `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.

@@ -6,6 +6,31 @@ const SERVICE_DEFINITIONS = Object.freeze([
 const SERVICE_IDS = new Set(SERVICE_DEFINITIONS.map((service) => service.id));
 const FIXTURE_RUN_ID = /^fixture-run-[A-Za-z0-9_-]{1,60}$/;
 const MODES = new Set(["success", "fail", "auth", "timeout", "version-mismatch", "partial"]);
+const RESULT_STATUSES = new Set(["SUCCESS", "FAILED", "AUTH_REQUIRED", "UNAVAILABLE", "VERSION_MISMATCH", "PARTIAL"]);
+
+function aggregateStatus(results) {
+  if (results.every((result) => result.status === "SUCCESS")) return "SUCCESS";
+  if (results.some((result) => result.status === "SUCCESS" || result.status === "PARTIAL")) return "PARTIAL";
+  return "FAILED";
+}
+
+function normalizeProviderResult(result, expectedServiceId) {
+  if (!result || typeof result !== "object" || Array.isArray(result) || result.serviceId !== expectedServiceId || !RESULT_STATUSES.has(result.status)) return null;
+  const code = result.code ?? null;
+  if (code !== null && (typeof code !== "string" || !/^[a-z0-9-]{1,80}$/.test(code))) return null;
+  if (result.status === "SUCCESS" || result.status === "PARTIAL") {
+    const expectedValidation = result.status === "SUCCESS" ? "PASS" : "WARNING";
+    if (!Number.isSafeInteger(result.schemaVersion) || result.schemaVersion < 1
+      || !Number.isSafeInteger(result.documentCount) || result.documentCount < 0
+      || !Number.isSafeInteger(result.sizeBytes) || result.sizeBytes < 0
+      || result.validation !== expectedValidation) return null;
+    return Object.freeze({ serviceId: expectedServiceId, status: result.status, code, schemaVersion: result.schemaVersion,
+      documentCount: result.documentCount, sizeBytes: result.sizeBytes, validation: expectedValidation, references: Object.freeze([]) });
+  }
+  if (result.status === "VERSION_MISMATCH" && (!Number.isSafeInteger(result.schemaVersion) || result.schemaVersion < 1)) return null;
+  return Object.freeze({ serviceId: expectedServiceId, status: result.status, code,
+    ...(result.status === "VERSION_MISMATCH" ? { schemaVersion: result.schemaVersion } : {}) });
+}
 
 export function getIntegrationServiceRegistry() {
   return Object.freeze({
@@ -15,6 +40,24 @@ export function getIntegrationServiceRegistry() {
     performsAuthentication: false,
     readsOtherRepositories: false,
   });
+}
+
+/** Only the four documented MY WEB rooted target combinations are valid. */
+export function normalizeIntegrationTargetSelection(selectedServiceIds) {
+  if (!Array.isArray(selectedServiceIds) || selectedServiceIds.length < 1 || selectedServiceIds.length > SERVICE_DEFINITIONS.length
+    || new Set(selectedServiceIds).size !== selectedServiceIds.length || selectedServiceIds.some((id) => !SERVICE_IDS.has(id))
+    || !selectedServiceIds.includes("my-web")) return null;
+  const selected = new Set(selectedServiceIds);
+  return Object.freeze(SERVICE_DEFINITIONS.filter((service) => selected.has(service.id)).map((service) => service.id));
+}
+
+export function getIntegrationTargetPresets() {
+  return Object.freeze([
+    Object.freeze({ id: "my-web", label: "MY WEB", serviceIds: Object.freeze(["my-web"]) }),
+    Object.freeze({ id: "my-web-record", label: "MY WEB + Record", serviceIds: Object.freeze(["my-web", "record"]) }),
+    Object.freeze({ id: "my-web-chat", label: "MY WEB + Chat", serviceIds: Object.freeze(["my-web", "chat"]) }),
+    Object.freeze({ id: "all", label: "MY WEB + Record + Chat", serviceIds: Object.freeze(["my-web", "record", "chat"]) }),
+  ]);
 }
 
 /** A deterministic provider for synthetic tests only. It has no network or token support. */
@@ -42,30 +85,27 @@ export function createMockIntegrationProvider(serviceId, { mode = "success", sch
 }
 
 export async function runMockIntegrationBackup({ selectedServiceIds, providers, requestId } = {}) {
-  if (!Array.isArray(selectedServiceIds) || selectedServiceIds.length < 1 || selectedServiceIds.length > 3
-    || new Set(selectedServiceIds).size !== selectedServiceIds.length
-    || selectedServiceIds.some((id) => !SERVICE_IDS.has(id))
-    || !FIXTURE_RUN_ID.test(requestId ?? "")) {
+  const normalizedSelection = normalizeIntegrationTargetSelection(selectedServiceIds);
+  if (!normalizedSelection || !FIXTURE_RUN_ID.test(requestId ?? "")) {
     return Object.freeze({ status: "BLOCKED", serviceResults: Object.freeze([]), code: "synthetic-selection-invalid", networkCalls: 0 });
   }
-  const selectedProviders = selectedServiceIds.map((id) => providers?.[id]);
-  if (selectedProviders.some((provider, index) => !provider || provider.isMock !== true || provider.serviceId !== selectedServiceIds[index])) {
+  const selectedProviders = normalizedSelection.map((id) => providers?.[id]);
+  if (selectedProviders.some((provider, index) => !provider || provider.isMock !== true || provider.serviceId !== normalizedSelection[index] || typeof provider.createBackup !== "function")) {
     return Object.freeze({ status: "BLOCKED", serviceResults: Object.freeze([]), code: "mock-provider-required", networkCalls: 0 });
   }
   const serviceResults = await Promise.all(selectedProviders.map(async (provider) => {
     try {
-      return await provider.createBackup({ scope: "synthetic", requestId });
+      const result = normalizeProviderResult(await provider.createBackup({ scope: "synthetic", requestId }), provider.serviceId);
+      return result ?? Object.freeze({ serviceId: provider.serviceId, status: "UNAVAILABLE", code: "mock-provider-result-invalid" });
     } catch {
       return Object.freeze({ serviceId: provider.serviceId, status: "UNAVAILABLE", code: "mock-provider-error" });
     }
   }));
-  const successCount = serviceResults.filter((result) => result.status === "SUCCESS").length;
-  const partialCount = serviceResults.filter((result) => result.status === "PARTIAL").length;
-  const fullSuccess = successCount === serviceResults.length;
+  const status = aggregateStatus(serviceResults);
   return Object.freeze({
-    status: fullSuccess ? "SUCCESS" : successCount > 0 || partialCount > 0 ? "PARTIAL" : "FAILED",
+    status,
     serviceResults: Object.freeze(serviceResults),
-    code: fullSuccess ? null : successCount > 0 || partialCount > 0 ? "service-backup-partial" : "service-backup-failed",
+    code: status === "SUCCESS" ? null : status === "PARTIAL" ? "service-backup-partial" : "service-backup-failed",
     networkCalls: 0,
     restoreApplyAllowed: false,
   });
@@ -77,13 +117,12 @@ export function createCombinedSyntheticManifest(runResult, { groupId, crossServi
     || !/^fixture-group-[A-Za-z0-9_-]{1,60}$/.test(groupId ?? "")) {
     return Object.freeze({ valid: false, code: "combined-manifest-input-invalid", manifest: null });
   }
-  const resultIds = runResult.serviceResults.map((result) => result?.serviceId);
-  const resultStatuses = new Set(["SUCCESS", "FAILED", "AUTH_REQUIRED", "UNAVAILABLE", "VERSION_MISMATCH", "PARTIAL"]);
-  if (resultIds.some((id) => !SERVICE_IDS.has(id)) || new Set(resultIds).size !== resultIds.length
-    || runResult.serviceResults.some((result) => !resultStatuses.has(result?.status))) {
+  const normalizedSelection = normalizeIntegrationTargetSelection(runResult.serviceResults.map((result) => result?.serviceId));
+  const normalizedResults = normalizedSelection?.map((serviceId) => normalizeProviderResult(runResult.serviceResults.find((result) => result?.serviceId === serviceId), serviceId));
+  if (!normalizedResults || normalizedResults.some((result) => !result) || aggregateStatus(normalizedResults) !== runResult.status) {
     return Object.freeze({ valid: false, code: "combined-manifest-service-result-invalid", manifest: null });
   }
-  const serviceEntries = runResult.serviceResults.map((result) => Object.freeze({
+  const serviceEntries = normalizedResults.map((result) => Object.freeze({
     serviceId: result.serviceId,
     backupId: `fixture-${result.serviceId}-backup`,
     schemaVersion: Number.isSafeInteger(result.schemaVersion) ? result.schemaVersion : null,
@@ -92,17 +131,18 @@ export function createCombinedSyntheticManifest(runResult, { groupId, crossServi
     fileSizeBytes: Number.isSafeInteger(result.sizeBytes) ? result.sizeBytes : 0,
     restoreRange: result.status === "SUCCESS" && result.validation === "PASS" ? "SYNTHETIC_REVIEW_ONLY" : "UNAVAILABLE",
   }));
-  const selectedIds = new Set(runResult.serviceResults.map((result) => result.serviceId));
+  const selectedIds = new Set(normalizedSelection);
   const validReferences = Array.isArray(crossServiceReferences) && crossServiceReferences.length <= 100
     && crossServiceReferences.every((reference) => reference && selectedIds.has(reference.fromService) && selectedIds.has(reference.toService)
       && reference.fromService !== reference.toService && typeof reference.referenceType === "string" && /^[a-z][a-z0-9-]{0,39}$/.test(reference.referenceType));
   if (!validReferences) return Object.freeze({ valid: false, code: "cross-service-reference-invalid", manifest: null });
+  const safeReferences = crossServiceReferences.map(({ fromService, toService, referenceType }) => Object.freeze({ fromService, toService, referenceType }));
   const manifest = Object.freeze({
     scope: "synthetic",
     groupId,
     overallStatus: runResult.status,
     services: Object.freeze(serviceEntries),
-    crossServiceReferences: Object.freeze(crossServiceReferences.map((reference) => Object.freeze({ ...reference }))),
+    crossServiceReferences: Object.freeze(safeReferences),
     restoreApplyAllowed: false,
     collectedExternalData: false,
   });

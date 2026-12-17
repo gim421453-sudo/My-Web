@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
@@ -19,6 +19,8 @@ const APP_URL = "http://127.0.0.1:5179/";
 const AUTH_EMULATOR_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || "127.0.0.1:9099";
 const FIRESTORE_EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const ARTIFACT_DIR = path.resolve(process.env.RECOVERY_E2E_ARTIFACT_DIR || path.join(ROOT, "tmp"));
+mkdirSync(ARTIFACT_DIR, { recursive: true });
 const require = createRequire(import.meta.url);
 const VITE_BIN = path.resolve(path.dirname(require.resolve("vite")), "../../bin/vite.js");
 const FIXTURES = [
@@ -244,7 +246,13 @@ async function login(page, shortName) {
 
 async function loginAppNext(page, shortName) {
   await page.goto(`${APP_URL}app-next.html#/login`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "이메일/비밀번호 고급 옵션" }).click();
+  try {
+    await page.getByRole("button", { name: "이메일/비밀번호 고급 옵션" }).click({ timeout: 10_000 });
+  } catch (error) {
+    const pageSummary = (await page.locator("body").innerText().catch(() => "본문을 읽을 수 없습니다.")).slice(0, 2_000);
+    const documentSummary = (await page.locator("body").innerHTML().catch(() => "문서를 읽을 수 없습니다.")).slice(0, 2_000);
+    throw new Error(`App Next 로그인 진입 실패 · URL=${page.url()} · 화면=${pageSummary} · DOM=${documentSummary} · runtime=${runtimeErrors.slice(-5).join(" | ")} · blocked=${[...blockedExternalOrigins].join(",")} · vite=${viteOutput} · 원인=${error instanceof Error ? error.message : String(error)}`);
+  }
   await page.locator('input[type="email"]').fill(`recovery-e2e-${shortName}@example.test`);
   await page.locator('input[type="password"]').fill(PASSWORD);
   await page.locator("form button[type=submit]").click();
@@ -445,6 +453,70 @@ test("App Next 보호 direct URL은 로그아웃·비소유자에서 차단되�
     } finally {
       await context.close();
     }
+  }
+});
+
+test("App Next 합성 운영·백업·서비스 후보 화면의 기능과 주요 viewport를 확인한다", { timeout: 180_000 }, async () => {
+  const { context, page } = await createPage();
+  try {
+    await loginAppNext(page, "owner");
+    await page.goto(`${APP_URL}app-next.html#/admin-preview`, { waitUntil: "domcontentloaded" });
+    const backup = page.locator('[aria-labelledby="synthetic-backup-title"]');
+    const operations = page.locator('[aria-labelledby="synthetic-ops-title"]');
+    const errors = page.locator('[aria-labelledby="synthetic-error-title"]');
+    const diagnostics = page.locator('[aria-labelledby="synthetic-diagnostics-title"]');
+    const services = page.locator('[aria-labelledby="synthetic-services-title"]');
+    await backup.waitFor({ state: "visible" });
+    await operations.waitFor({ state: "visible" });
+    await errors.waitFor({ state: "visible" });
+    await diagnostics.waitFor({ state: "visible" });
+    await services.waitFor({ state: "visible" });
+
+    assert.match(await operations.innerText(), /UNKNOWN[\s\S]*NOT CONNECTED/);
+    await operations.getByRole("combobox", { name: /시나리오/ }).selectOption("synthetic-degraded");
+    assert.match(await operations.getByRole("row", { name: /Firestore/ }).innerText(), /DEGRADED/);
+    await operations.getByRole("combobox", { name: /운영 모드 후보/ }).selectOption("LOCKDOWN");
+    assert.match(await operations.innerText(), /LOCKDOWN/);
+
+    await backup.getByRole("button", { name: "다음", exact: true }).click();
+    assert.match(await backup.innerText(), /7개 중 6–7개/);
+    await backup.getByRole("textbox", { name: "검색" }).fill("no-synthetic-match");
+    assert.match(await backup.innerText(), /검색 조건에 맞는 합성 항목이 없습니다/);
+    await backup.getByRole("button", { name: "초기화" }).click();
+    await backup.getByRole("combobox", { name: /상태/ }).first().selectOption("FAILED");
+    assert.match(await backup.innerText(), /FAILED/);
+    await backup.getByRole("button", { name: "빈 상태 예시" }).click();
+    assert.match(await backup.innerText(), /표시할 합성 백업이 없습니다/);
+    await backup.getByRole("button", { name: "조회 오류 예시" }).click();
+    assert.match(await backup.innerText(), /실제 서비스 요청은 수행되지 않았습니다/);
+
+    await errors.getByRole("combobox", { name: /오류 유형/ }).first().selectOption("WORKSPACE_SCOPE");
+    assert.match(await errors.innerText(), /workspace-context-not-synthetic/);
+    await errors.getByRole("button", { name: "상세" }).click();
+    assert.match(await errors.innerText(), /같은 합성 scope·기능·유형에서만 묶음/);
+
+    for (let index = 0; index < 5; index += 1) await diagnostics.getByRole("button", { name: "다음 단계 예시" }).click();
+    assert.match(await diagnostics.innerText(), /APPROVAL_PENDING/);
+    await diagnostics.getByRole("button", { name: "승인 예시" }).click();
+    assert.match(await diagnostics.innerText(), /APPROVED_SIMULATED/);
+    await diagnostics.getByRole("button", { name: "다음 단계 예시" }).click();
+    assert.match(await diagnostics.innerText(), /APPLY_NOT_CONNECTED/);
+
+    await services.getByRole("checkbox", { name: "Record" }).check();
+    await services.getByLabel("Record mock 결과").selectOption("fail");
+    await services.getByRole("button", { name: "Mock 실행 미리보기" }).click();
+    assert.match(await services.innerText(), /통합 실행 결과 · PARTIAL/);
+    assert.match(await services.getByRole("row", { name: /my-web/ }).innerText(), /SUCCESS/);
+    assert.match(await services.getByRole("row", { name: /record/ }).innerText(), /FAILED/);
+    assert.match(await services.innerText(), /network calls: 0/);
+
+    for (const width of [320, 375, 390, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+      assert.ok(layout.document <= layout.viewport + 1, `${width}px에서 화면 전체 가로 넘침: ${JSON.stringify(layout)}`);
+    }
+  } finally {
+    await context.close();
   }
 });
 
@@ -750,9 +822,9 @@ test("App Next 일정 역할별 CRUD는 canonical 서버 상태와 일치한다"
         assert.equal(await page.getByText(`${title} edited`, { exact: true }).count(), 0);
       }
       if (role === "manager") {
-        await page.screenshot({ path: path.join(ROOT, "tmp/schedule-crud-desktop.png"), fullPage: true });
+        await page.screenshot({ path: path.join(ARTIFACT_DIR, "schedule-crud-desktop.png"), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.screenshot({ path: path.join(ROOT, "tmp/schedule-crud-mobile.png"), fullPage: true });
+        await page.screenshot({ path: path.join(ARTIFACT_DIR, "schedule-crud-mobile.png"), fullPage: true });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "모바일 가로 overflow 없음");
       }
     } finally {
@@ -882,9 +954,9 @@ test("App Next 시간표 관리자 수업 CRUD는 단일 row와 서버 상태를
         assert.equal((await adminDb.doc(`workspaces/${WORKSPACE_A}/timetable/e2e-tt-preserved`).get()).get("subject"), "Other lesson");
         assert.deepEqual((await setRef.get()).data(), setBefore); assert.deepEqual((await periodRef.get()).data(), periodBefore);
         if (role === "manager") {
-          await page.screenshot({ path: path.join(ROOT, "tmp/timetable-row-desktop.png"), fullPage: true });
+          await page.screenshot({ path: path.join(ARTIFACT_DIR, "timetable-row-desktop.png"), fullPage: true });
           await page.setViewportSize({ width: 390, height: 844 });
-          await page.screenshot({ path: path.join(ROOT, "tmp/timetable-row-mobile.png"), fullPage: true });
+          await page.screenshot({ path: path.join(ARTIFACT_DIR, "timetable-row-mobile.png"), fullPage: true });
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         }
       } finally { await context.close(); }
@@ -1178,13 +1250,13 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
         await page.waitForFunction(() => document.querySelector(".sidebar").inert === true);
         assert.equal(await page.locator("#menuToggle").evaluate((el) => el === document.activeElement), true);
       }
-      await page.screenshot({ path: path.join(ROOT, `tmp/context-parity-20261208-legacy-${label}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(ARTIFACT_DIR, `context-parity-20261208-legacy-${label}.png`), fullPage: true });
       evidence.observations[`legacy-${label}-overflow`] = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     }
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "보고서 다운로드", exact: true }).click();
     const download = await downloadPromise;
-    const reportPath = path.join(ROOT, "tmp/context-parity-20261208-legacy-report.html");
+    const reportPath = path.join(ARTIFACT_DIR, "context-parity-20261208-legacy-report.html");
     await download.saveAs(reportPath);
     const reportHtml = readFileSync(reportPath, "utf8");
     assert.match(reportHtml, /Followup legacy schedule/);
@@ -1192,7 +1264,7 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     const reportPage = await context.newPage();
     await reportPage.setContent(reportHtml);
     await reportPage.emulateMedia({ media: "print" });
-    await reportPage.pdf({ path: path.join(ROOT, "tmp/context-parity-20261208-legacy.pdf"), format: "A4", printBackground: true });
+    await reportPage.pdf({ path: path.join(ARTIFACT_DIR, "context-parity-20261208-legacy.pdf"), format: "A4", printBackground: true });
     await reportPage.close();
     await context.close();
     ({ context, page } = await createPage());
@@ -1202,7 +1274,7 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     await page.getByText("Followup mixed schedule", { exact: true }).first().waitFor();
     for (const [label, width, height] of [["desktop", 1440, 1000], ["mobile", 390, 844]]) {
       await page.setViewportSize({ width, height });
-      await page.screenshot({ path: path.join(ROOT, `tmp/context-parity-20261208-next-${label}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(ARTIFACT_DIR, `context-parity-20261208-next-${label}.png`), fullPage: true });
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       evidence.observations[`next-${label}-overflow`] = overflow;
       assert.equal(overflow, false, `App Next ${label} horizontal overflow`);
@@ -1212,11 +1284,11 @@ test("follow-up: legacy와 App Next 일정 표시 및 화면·인쇄 증거", { 
     assert.equal(await page.locator(".app-next-print-report").isVisible(), true);
     assert.equal(await page.locator(".app-next-schedule-crud").isVisible(), false);
     assert.equal(await page.locator(".app-next-print-report").getByText("Followup mixed schedule", { exact: true }).count(), 1);
-    await page.pdf({ path: path.join(ROOT, "tmp/context-parity-20261208-next.pdf"), format: "A4", printBackground: true });
+    await page.pdf({ path: path.join(ARTIFACT_DIR, "context-parity-20261208-next.pdf"), format: "A4", printBackground: true });
   } finally {
     evidence.observations.finalPage = await page.locator("body").innerText().catch(() => "page closed");
-    await page.screenshot({ path: path.join(ROOT, "tmp/context-parity-20261208-final.png"), fullPage: true }).catch(() => {});
-    writeFileSync(path.join(ROOT, "tmp/context-parity-20261208-ui-observations.json"), JSON.stringify(evidence, null, 2));
+    await page.screenshot({ path: path.join(ARTIFACT_DIR, "context-parity-20261208-final.png"), fullPage: true }).catch(() => {});
+    writeFileSync(path.join(ARTIFACT_DIR, "context-parity-20261208-ui-observations.json"), JSON.stringify(evidence, null, 2));
     await context.close(); await legacyRef.delete(); await mixedRef.delete();
   }
 });
@@ -1455,7 +1527,7 @@ test("parity: 일반·학교·프로그램 시간표 인쇄는 화면의 표시 
       if (setId !== TT_SET) assert.equal(await report.getByText("Other lesson", { exact: true }).count(), 0);
       if (setId !== schoolId) assert.equal(await report.getByText("PC school lesson", { exact: true }).count(), 0);
       assert.equal(await page.locator(".app-next-shell").isVisible(), false);
-      await page.pdf({ path: path.join(ROOT, "tmp", "pc-print-" + setId + "-" + process.pid + ".pdf"), format: "A4", printBackground: true });
+      await page.pdf({ path: path.join(ARTIFACT_DIR, "pc-print-" + setId + "-" + process.pid + ".pdf"), format: "A4", printBackground: true });
     }
   } finally { await context.close(); await schoolRow.delete(); await schoolSet.delete(); await schoolPeriod.delete(); await programPeriod.delete(); await programRow.delete(); await cleanup(); }
 });
@@ -1478,8 +1550,8 @@ test("parity: 긴 공지의 인쇄본은 본문 끝과 줄바꿈을 보존한다
     assert.equal(await row.evaluate((el) => getComputedStyle(el).breakInside), "auto");
     const widths = await row.locator("td").evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
     assert.ok(widths[2] > widths[0] * 2, "긴 공지 본문 열이 충분히 넓어야 합니다.");
-    await page.pdf({ path: path.join(ROOT, "tmp", "pc-print-long-notice-" + process.pid + ".pdf"), format: "A4", printBackground: true });
-    await page.pdf({ path: path.join(ROOT, "tmp", "pc-print-long-notice-landscape-" + process.pid + ".pdf"), format: "A4", landscape: true, printBackground: true });
+    await page.pdf({ path: path.join(ARTIFACT_DIR, "pc-print-long-notice-" + process.pid + ".pdf"), format: "A4", printBackground: true });
+    await page.pdf({ path: path.join(ARTIFACT_DIR, "pc-print-long-notice-landscape-" + process.pid + ".pdf"), format: "A4", landscape: true, printBackground: true });
   } finally { await context.close(); await ref.delete(); }
 });
 

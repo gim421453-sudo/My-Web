@@ -3,6 +3,7 @@ import {
   canContinueMyWebIndependently,
   createCombinedSyntheticManifest,
   createMockIntegrationProvider,
+  getIntegrationTargetPresets,
   getIntegrationServiceRegistry,
   runMockIntegrationBackup,
   type IntegrationServiceId,
@@ -11,6 +12,7 @@ import {
 } from "../../scripts/service-integration-contract.mjs";
 
 const REGISTRY = getIntegrationServiceRegistry();
+const TARGET_PRESETS = getIntegrationTargetPresets();
 const MODES: MockMode[] = ["success", "fail", "auth", "timeout", "version-mismatch", "partial"];
 
 export function AppNextSyntheticServiceIntegrationPreview() {
@@ -21,7 +23,14 @@ export function AppNextSyntheticServiceIntegrationPreview() {
   const [busy, setBusy] = useState(false);
 
   function toggleService(serviceId: IntegrationServiceId) {
+    if (serviceId === "my-web") return;
     setSelected((current) => current.includes(serviceId) ? current.filter((value) => value !== serviceId) : [...current, serviceId]);
+    setResult(null);
+    setManifest(null);
+  }
+
+  function selectPreset(serviceIds: readonly IntegrationServiceId[]) {
+    setSelected([...serviceIds]);
     setResult(null);
     setManifest(null);
   }
@@ -48,7 +57,7 @@ export function AppNextSyntheticServiceIntegrationPreview() {
       <div className="app-next-section-head"><div><h2 id="synthetic-services-title">Synthetic service integration preview</h2><p>MY WEB·Record·Chat용 mock 계약입니다. 다른 프로젝트 저장소와 실제 service endpoint를 열지 않습니다.</p></div><span className="app-next-badge app-next-warning">MOCK ONLY · NO AUTH</span></div>
       <div className="backup-preview-table-wrap"><table className="backup-preview-table"><thead><tr><th>서비스</th><th>현재 상태</th><th>연결 / 인증</th><th>백업 / 복구</th><th>제한</th></tr></thead><tbody>{REGISTRY.services.map((service) => <tr key={service.id}><td>{service.name}</td><td>{service.status}</td><td>연결하지 않음 · 인증 요청 없음</td><td>{service.backupCandidate ? "MY WEB synthetic" : "Mock test only"} / 운영 복구 미지원</td><td>{service.limitation}</td></tr>)}</tbody></table></div>
 
-      <fieldset className="backup-preview-plan"><legend>합성 백업 대상과 provider 결과</legend><div className="backup-preview-toolbar">{REGISTRY.services.map((service) => <label className="backup-preview-check" key={service.id}><input type="checkbox" checked={selected.includes(service.id as IntegrationServiceId)} onChange={() => toggleService(service.id as IntegrationServiceId)} />{service.name}</label>)}</div>
+      <fieldset className="backup-preview-plan"><legend>합성 백업 대상과 provider 결과</legend><p>MY WEB을 기준 대상으로 고정하고 Record와 Chat은 선택한 경우에만 Mock provider를 실행합니다.</p><div className="backup-preview-toolbar" role="group" aria-label="합성 백업 대상 preset">{TARGET_PRESETS.map((preset) => <button type="button" key={preset.id} aria-pressed={preset.serviceIds.length === selected.length && preset.serviceIds.every((id) => selected.includes(id))} onClick={() => selectPreset(preset.serviceIds)}>{preset.label}</button>)}</div><div className="backup-preview-toolbar">{REGISTRY.services.map((service) => <label className="backup-preview-check" key={service.id}><input type="checkbox" checked={selected.includes(service.id as IntegrationServiceId)} disabled={service.id === "my-web"} onChange={() => toggleService(service.id as IntegrationServiceId)} />{service.name}{service.id === "my-web" ? " · 필수" : ""}</label>)}</div>
         <div className="backup-preview-toolbar">{REGISTRY.services.filter((service) => selected.includes(service.id as IntegrationServiceId)).map((service) => <label key={service.id}>{service.name} mock 결과<select value={modes[service.id as IntegrationServiceId]} onChange={(event) => setModes((current) => ({ ...current, [service.id]: event.target.value as MockMode }))}>{MODES.map((mode) => <option key={mode}>{mode}</option>)}</select></label>)}</div>
         <button type="button" onClick={() => void runPreview()} disabled={busy || selected.length === 0}>{busy ? "검증 중…" : "Mock 실행 미리보기"}</button>
       </fieldset>

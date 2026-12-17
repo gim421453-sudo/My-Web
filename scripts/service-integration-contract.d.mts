@@ -30,6 +30,8 @@ export function getIntegrationServiceRegistry(): {
   performsAuthentication: false;
   readsOtherRepositories: false;
 };
+export function normalizeIntegrationTargetSelection(selectedServiceIds: IntegrationServiceId[]): ReadonlyArray<IntegrationServiceId> | null;
+export function getIntegrationTargetPresets(): ReadonlyArray<{ id: string; label: string; serviceIds: ReadonlyArray<IntegrationServiceId> }>;
 export function createMockIntegrationProvider(serviceId: IntegrationServiceId, options?: { mode?: MockMode; schemaVersion?: number; documentCount?: number; sizeBytes?: number }): MockProvider;
 export function runMockIntegrationBackup(input: { selectedServiceIds: IntegrationServiceId[]; providers: Partial<Record<IntegrationServiceId, MockProvider>>; requestId: string }): Promise<MockRunResult>;
 export function createCombinedSyntheticManifest(runResult: MockRunResult, options: { groupId: string; crossServiceReferences?: Array<{ fromService: IntegrationServiceId; toService: IntegrationServiceId; referenceType: string }> }): { valid: boolean; code: string | null; manifest: null | { scope: "synthetic"; groupId: string; overallStatus: string; services: ReadonlyArray<Record<string, unknown>>; crossServiceReferences: ReadonlyArray<Record<string, string>>; restoreApplyAllowed: false; collectedExternalData: false } };

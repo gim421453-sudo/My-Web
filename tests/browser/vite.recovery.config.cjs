@@ -63,6 +63,7 @@ function recoveryBrowserPlugin() {
 
 module.exports = defineConfig({
   ...base,
+  cacheDir: process.env.RECOVERY_E2E_VITE_CACHE_DIR || resolve(__dirname, "../../node_modules/.vite"),
   envDir: __dirname,
   plugins: [...(base.plugins || []), recoveryBrowserPlugin()],
   server: { host: "127.0.0.1", port: 5179, strictPort: true },
