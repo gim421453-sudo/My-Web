@@ -2,7 +2,7 @@
 
 - `codex/feat-synthetic-backup-manifest`에서 MY WEB의 synthetic dry-run과 Record/Chat의 mock-only·미연결 상태를 분리했다. 통합 manifest는 allowlist 검증하고, service별 preview는 정상 schema의 MY WEB만 `READY_FOR_REVIEW`로 표시한다. 미선택/실패/누락/schema mismatch/잘못된 manifest는 차단한다. overwrite/apply/외부 API·auth/외부 데이터는 0.
 - 검증: focused service contract 18/18, `npm test` 63/63, typecheck/build PASS, Browser Emulator 36/36(320·375·390·768·1024·1280·1440·1920px overflow 0). 기존 Vite classic-script/use-client/chunk-size 및 Firebase CLI Java 25 future warning 유지. 운영/실기기/스크린리더/외부 브라우저 검증은 하지 않았다.
-- 남은 Phase 16/17 검증과 Phase 18/19, Master Registry 01–15 미착수 기능 목록은 `docs/development/mega-phase-16-17-remaining-features.md`. 현재는 candidate 전용이며 main 통합/운영 연결 금지.
+- Phase 17-03 체크포인트 `c07964e`는 feature 원격에 push했다. 남은 Phase 16/17 검증과 Phase 18/19, Master Registry 01–15 미착수 기능 목록은 `docs/development/mega-phase-16-17-remaining-features.md`. 현재는 candidate 전용이며 main 통합/운영 연결 금지.
 
 ## 2026-12-17 Phase 17-02 synthetic service target selection and manifest hardening
 
