@@ -1,9 +1,16 @@
+## 2026-12-17 Phase 17-01 synthetic service registry and integration contract
+
+- MY WEB/Record/Chat registry와 mock-only selectable provider/combined-manifest contract를 My Web 안에 추가했다. 연결 안 한 서비스는 `UNKNOWN` 또는 `DISCONNECTED`; unselected provider는 호출하지 않는다.
+- 인증/SSO/OAuth/token, 타 저장소 read, network call, external data collection은 0. 부분 성공은 PARTIAL, auth/timeout/version mismatch는 분리된 결과, restore apply는 차단한다.
+- `npm test` PASS (backup/preview/service Node suite 57/57), typecheck/build/diff PASS, focused service contract 12/12. 기존 Vite warnings 유지.
+- 다음: 17-02 mock unified backup target selector/manifest hardening. 운영 service connection은 별도 승인 전 구현하지 않는다.
+
 ## 2026-12-17 Phase 16-11 virtual scheduler and retention dry-run
 
 - 가상 시계 기반 manual/daily/weekly/monthly/once/paused/emergency schedule 계산, timezone offset 변동/지연/미완료/재시작/중복 실행 차단, 동시 claim 보호를 pure candidate로 추가했다. 실제 timer/OS scheduler를 등록하지 않는다.
 - retention dry-run은 기간/count/size limit 후보를 계산하고 protected/manual retain/failed/incomplete/excluded fixture는 삭제 후보에서 보호한다. 미달 limit을 노출하며 `deleteAllowed=false`; 파일 삭제 기능은 없다.
 - `npm test` PASS (backup/preview Node suite 45/45), typecheck/build/diff PASS, scheduler/retention unit 6/6. 기존 Vite warnings 유지.
-- 다음: Phase 17 service registry/mock integration contract 검토. 연결 안 된 서비스를 CONNECTED로 표시하지 않는다.
+- Phase 16-11 checkpoint `16d13ab` push 완료. 다음 17-01 상태는 상단 최신 기록을 따른다.
 
 ## 2026-12-17 Phase 16-10 Local/Mock backup storage adapter
 

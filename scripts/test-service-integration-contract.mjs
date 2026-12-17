@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import {
+  canContinueMyWebIndependently,
+  createCombinedSyntheticManifest,
+  createMockIntegrationProvider,
+  getIntegrationServiceRegistry,
+  runMockIntegrationBackup,
+} from "./service-integration-contract.mjs";
+
+const serviceUi = readFileSync(new URL("../src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx", import.meta.url), "utf8");
+const adminUi = readFileSync(new URL("../src/app-next/AppNextAdminAccessPreview.tsx", import.meta.url), "utf8");
+
+const requestId = "fixture-run-contract-1";
+const provider = (serviceId, mode = "success", extra = {}) => createMockIntegrationProvider(serviceId, { mode, ...extra });
+
+test("registry contains MY WEB, Record and Chat without claiming unverified connections", () => {
+  const registry = getIntegrationServiceRegistry();
+  assert.deepEqual(registry.services.map((item) => item.id), ["my-web", "record", "chat"]);
+  assert.equal(registry.services.find((item) => item.id === "my-web").status, "UNKNOWN");
+  assert.ok(registry.services.filter((item) => item.id !== "my-web").every((item) => item.status === "DISCONNECTED"));
+  assert.equal(registry.performsNetworkCalls, false);
+  assert.equal(registry.performsAuthentication, false);
+  assert.equal(registry.readsOtherRepositories, false);
+});
+
+test("selection supports MY WEB only and each Record/Chat combination", async () => {
+  for (const selectedServiceIds of [["my-web"], ["my-web", "record"], ["my-web", "chat"], ["my-web", "record", "chat"]]) {
+    const providers = Object.fromEntries(selectedServiceIds.map((id) => [id, provider(id)]));
+    const result = await runMockIntegrationBackup({ selectedServiceIds, providers, requestId });
+    assert.equal(result.status, "SUCCESS");
+    assert.deepEqual(result.serviceResults.map((item) => item.serviceId), selectedServiceIds);
+    assert.equal(result.networkCalls, 0);
+  }
+});
+
+test("unselected services are not called", async () => {
+  const web = provider("my-web");
+  const record = provider("record");
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web"], providers: { "my-web": web, record }, requestId });
+  assert.equal(result.status, "SUCCESS");
+  assert.equal(web.callCount, 1);
+  assert.equal(record.callCount, 0);
+});
+
+test("MY WEB success plus Record failure is partial and does not contaminate MY WEB result", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record"], providers: { "my-web": provider("my-web"), record: provider("record", "fail") }, requestId });
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.serviceResults.find((item) => item.serviceId === "my-web").status, "SUCCESS");
+  assert.equal(result.serviceResults.find((item) => item.serviceId === "record").status, "FAILED");
+  assert.deepEqual(canContinueMyWebIndependently(result), { myWebResult: "SUCCESS", unaffectedByOtherServiceFailure: true, externalErrorPropagation: false });
+});
+
+test("Record-only success remains mock-only and Chat-only timeout is unavailable", async () => {
+  const recordResult = await runMockIntegrationBackup({ selectedServiceIds: ["record"], providers: { record: provider("record") }, requestId });
+  assert.equal(recordResult.status, "SUCCESS");
+  const chatResult = await runMockIntegrationBackup({ selectedServiceIds: ["chat"], providers: { chat: provider("chat", "timeout") }, requestId });
+  assert.equal(chatResult.status, "FAILED");
+  assert.equal(chatResult.serviceResults[0].status, "UNAVAILABLE");
+});
+
+test("authentication, timeout, and multiple service failures are classified accurately", async () => {
+  const auth = await runMockIntegrationBackup({ selectedServiceIds: ["record"], providers: { record: provider("record", "auth") }, requestId });
+  assert.equal(auth.serviceResults[0].status, "AUTH_REQUIRED");
+  const timeout = await runMockIntegrationBackup({ selectedServiceIds: ["chat"], providers: { chat: provider("chat", "timeout") }, requestId });
+  assert.equal(timeout.serviceResults[0].status, "UNAVAILABLE");
+  const failed = await runMockIntegrationBackup({ selectedServiceIds: ["record", "chat"], providers: { record: provider("record", "fail"), chat: provider("chat", "auth") }, requestId });
+  assert.equal(failed.status, "FAILED");
+});
+
+test("partial service success is not reported as complete and is not recoverable", async () => {
+  const partial = await runMockIntegrationBackup({ selectedServiceIds: ["chat"], providers: { chat: provider("chat", "partial") }, requestId });
+  assert.equal(partial.status, "PARTIAL");
+  const manifest = createCombinedSyntheticManifest(partial, { groupId: "fixture-group-partial" });
+  assert.equal(manifest.manifest.overallStatus, "PARTIAL");
+  assert.equal(manifest.manifest.services[0].restoreRange, "UNAVAILABLE");
+  assert.equal(manifest.manifest.restoreApplyAllowed, false);
+});
+
+test("service version mismatch blocks restore scope and is visible in combined manifest", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record"], providers: { "my-web": provider("my-web"), record: provider("record", "version-mismatch", { schemaVersion: 9 }) }, requestId });
+  assert.equal(result.status, "PARTIAL");
+  assert.equal(result.serviceResults.find((item) => item.serviceId === "record").status, "VERSION_MISMATCH");
+  const manifest = createCombinedSyntheticManifest(result, { groupId: "fixture-group-version" });
+  assert.equal(manifest.manifest.services.find((item) => item.serviceId === "record").restoreRange, "UNAVAILABLE");
+});
+
+test("combined manifest binds service IDs, schema, validation, counts, sizes, references and partial state", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record"], providers: { "my-web": provider("my-web"), record: provider("record") }, requestId });
+  const manifest = createCombinedSyntheticManifest(result, {
+    groupId: "fixture-group-valid",
+    crossServiceReferences: [{ fromService: "my-web", toService: "record", referenceType: "fixture-link" }],
+  });
+  assert.equal(manifest.valid, true);
+  assert.equal(manifest.manifest.scope, "synthetic");
+  assert.equal(manifest.manifest.services[1].schemaVersion, 1);
+  assert.equal(manifest.manifest.services[1].documentCount, 3);
+  assert.equal(manifest.manifest.services[1].fileSizeBytes, 1024);
+  assert.equal(manifest.manifest.crossServiceReferences.length, 1);
+  assert.equal(manifest.manifest.collectedExternalData, false);
+  assert.equal(createCombinedSyntheticManifest(result, { groupId: "fixture-group-bad", crossServiceReferences: [{ fromService: "chat", toService: "record", referenceType: "not-selected" }] }).valid, false);
+  assert.equal(createCombinedSyntheticManifest({ status: "SUCCESS", serviceResults: [{ serviceId: "unknown", status: "SUCCESS" }] }, { groupId: "fixture-group-forged" }).valid, false);
+});
+
+test("invalid selection and non-mock providers are blocked before provider invocation", async () => {
+  const record = provider("record");
+  assert.equal((await runMockIntegrationBackup({ selectedServiceIds: ["record", "record"], providers: { record }, requestId })).status, "BLOCKED");
+  assert.equal((await runMockIntegrationBackup({ selectedServiceIds: ["record"], providers: { record: { serviceId: "record", createBackup: async () => ({ status: "SUCCESS" }) } }, requestId })).status, "BLOCKED");
+  assert.equal(record.callCount, 0);
+  assert.equal((await runMockIntegrationBackup({ selectedServiceIds: ["record"], providers: { record }, requestId: "live-run" })).status, "BLOCKED");
+});
+
+test("all mock outcomes preserve zero network calls and disable restore apply", async () => {
+  for (const mode of ["success", "fail", "auth", "timeout", "version-mismatch", "partial"]) {
+    const result = await runMockIntegrationBackup({ selectedServiceIds: ["chat"], providers: { chat: provider("chat", mode) }, requestId });
+    assert.equal(result.networkCalls, 0);
+    assert.equal(result.restoreApplyAllowed, false);
+  }
+});
+
+test("service integration UI stays protected and makes mock-only state explicit", () => {
+  assert.match(adminUi, /<AppNextSyntheticServiceIntegrationPreview\s*\/>/);
+  assert.match(serviceUi, /MOCK ONLY · NO AUTH/);
+  assert.match(serviceUi, /실제 연결이나 실제 백업 성공을 뜻하지 않습니다/);
+  assert.doesNotMatch(serviceUi, /firebase\/firestore|firebase\/functions|@firebase|fetch\(|localStorage|sessionStorage|accessToken/);
+});

@@ -1,11 +1,20 @@
+## 2026-12-17 Phase 17-01 service registry and mock integration
+
+- **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `16d13ab`; Phase 16-11 checkpoint push 완료. `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- `scripts/service-integration-contract.mjs`와 UI preview로 MY WEB/Record/Chat registry, 서비스 선택, per-service mock outcomes, combined synthetic manifest, cross-service refs, partial/full failure, independent MY WEB continuation을 구현했다. Type declaration은 `scripts/service-integration-contract.d.mts`.
+- Service default status는 MY WEB `UNKNOWN`, Record/Chat `DISCONNECTED`; 실제 연결 없는 서비스를 `CONNECTED`로 만들지 않는다. UI는 기존 관리자 보호 preview 안에 있고, selected provider만 실행한다.
+- 파일: `scripts/service-integration-contract.mjs`, `.d.mts`, `scripts/test-service-integration-contract.mjs`, `src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx`, `src/app-next/AppNextAdminAccessPreview.tsx`, `package.json`, AGENTS/CHANGELOG/registry/handoff.
+- 검증: `npm test` PASS (backup/preview/service Node suite 57/57), `npm run typecheck` PASS, service contract guard 12/12, `npx vite build --outDir "$env:TEMP\\phase17-01-service-build"` PASS, `git diff --check` PASS. Vite의 classic script/use-client 및 >500 KB chunk 경고 유지.
+- 다른 프로젝트 저장소 read/write 0, network/auth calls 0, external data 0. Mock success는 실제 연결을 의미하지 않으며 restore apply 금지. 다음: 17-02 mock target selection/manifest contract 확장.
+
 ## 2026-12-17 Phase 16-11 scheduler and retention dry-run
 
-- **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `55e6455`; Phase 16-10 checkpoint push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- **상태: COMPLETE / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `55e6455`, checkpoint `16d13ab` push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
 - 가상 시계로 manual/daily/weekly/monthly/one-time/paused/emergency schedule을 모델링한다. timezone offset 변경은 review-required, 미완료/재시작/지연 run은 차단 또는 수동 검토, 같은 schedule dueAt은 idempotency key로 중복 차단한다. run claim은 in-memory synthetic 상태다.
 - 보존 dry-run은 retention days/max count/max bytes에 따른 후보 삭제 수·용량과 보호/제외 목록, unmet limit을 계산한다. protected, manual-retain, failed/incomplete, explicitly excluded 항목은 삭제 후보에서 제외한다. `deleteAllowed: false`를 항상 반환한다.
 - 파일: `scripts/backup-schedule-retention.mjs` 신규, `scripts/test-backup-schedule-retention.mjs` 신규, `package.json`, AGENTS/CHANGELOG/registry/handoff 수정.
 - 검증: `npm test` PASS (backup/preview Node suite 45/45), `npm run typecheck` PASS, focused scheduler/retention unit 6/6, `npx vite build --outDir "$env:TEMP\\phase16-11-scheduler-build"` PASS, `git diff --check` PASS. 기존 classic-script/use-client 및 >500 KB chunk warning 유지. 실제 scheduler/파일 삭제/Emulator/UI E2E는 실행하지 않았다.
-- 다음: Phase 17-01 service registry와 mock integration contract. 실제 Record/Chat 저장소나 서비스를 호출하지 않는다.
+- 당시 다음이었던 17-01 진행은 최신 handoff 상단을 따른다.
 
 ## 2026-12-17 Phase 16-10 Local/Mock backup storage adapter
 

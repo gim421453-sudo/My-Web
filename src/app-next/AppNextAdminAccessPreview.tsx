@@ -11,6 +11,7 @@ import { AppNextSyntheticBackupPreview } from "./AppNextSyntheticBackupPreview";
 import { AppNextSyntheticOperationsPreview } from "./AppNextSyntheticOperationsPreview";
 import { AppNextSyntheticErrorCenterPreview } from "./AppNextSyntheticErrorCenterPreview";
 import { AppNextSyntheticDiagnosticsPreview } from "./AppNextSyntheticDiagnosticsPreview";
+import { AppNextSyntheticServiceIntegrationPreview } from "./AppNextSyntheticServiceIntegrationPreview";
 
 function valueOrDash(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
@@ -73,6 +74,7 @@ export function AppNextAdminAccessPreview() {
     <AppNextSyntheticOperationsPreview />
     <AppNextSyntheticErrorCenterPreview />
     <AppNextSyntheticDiagnosticsPreview />
+    <AppNextSyntheticServiceIntegrationPreview />
     </>
   );
 }
