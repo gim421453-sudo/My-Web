@@ -4,6 +4,7 @@
 - 모든 표본은 합성 fixture이며 UID, 파일 경로, 문서 ID, checksum 원문은 표시/내보내기에서 제외한다. CSV 수식 입력을 escape한다. Firebase/Storage/파일 접근·운영 백업·복구 실행은 없다. 일반 사용자는 기존 `RequireAuth`/`ProtectedRoute menuKey=admin` 정책을 통과해야 한다.
 - `npm test` PASS(마지막 Node test 23/23), `npm run typecheck` PASS, `node --test scripts/test-synthetic-backup-preview.mjs` 4/4 PASS, 임시 경로 `vite build` PASS. 기존 Vite classic-script/use-client 및 큰 chunk warning은 남았다. Emulator/browser E2E는 이 UI 단계에서 실행하지 않았다.
 - 다음: 16-07 synthetic operations dashboard. 운영 status provider, server access, production restore는 구현하지 않는다. Cross-device readiness: `READY_WITH_WARNINGS`.
+- 기능 checkpoint `cd2702b` 생성 완료; handoff/registry 문서 checkpoint와 feature branch push 후 refs를 확인한다.
 
 ## 2026-12-17 Phase 16-05 Emulator adapter 재구성
 
@@ -18,7 +19,7 @@
 
 - 별도 branch `codex/feat-synthetic-backup-manifest`에 후보 registry, manifest/integrity verifier, apply 없는 restore dry-run, demo Firestore Emulator 전용 transaction restore engine을 추가했다. 모든 restore ID는 fixture prefix이며 non-demo project/production scope를 거부한다.
 - Backup 회귀 18/18, isolated Emulator 5/5, `npm test`, `npm run typecheck`, `git diff --check` PASS. 신규/재시도/충돌/부분 실패/원자적 무변경을 확인했다. Java 25 향후 호환 warning은 있었으나 Java 21 실행 통과. 생성한 `firestore-debug.log`는 보존한다.
-- 16-01~05 checkpoint `801fd88`까지 원격 push 완료. Phase 16 다음 Task `16-06`은 운영 생성/삭제 없는 candidate 관리 UI 경계를 검토한다.
+- 16-01~05 checkpoint `801fd88`까지 원격 push 완료. 당시 다음 Task였던 16-06 구현 상태는 본 파일 최상단 최신 기록을 따른다.
 ## 2026-12-16 MEGA DEVELOPMENT BATCH 01 — Phase 00 완료
 
 - 승인된 20-Phase 작업은 통합 후보 `637e763f24d03f31cf1ab33a2ddf057d79145356`에서 만든 `codex/mega-development-batch-01` worktree에서 진행한다. 시작 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`; main 변경 금지 및 운영/IAM/P1.5/실데이터/배포 제한은 Mega Batch 첨부를 따른다.
