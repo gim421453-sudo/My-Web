@@ -5,10 +5,13 @@ import {
   canContinueMyWebIndependently,
   createCombinedSyntheticManifest,
   createMockIntegrationProvider,
+  createPartialRecoveryPreview,
+  getIntegrationCapabilityMatrix,
   getIntegrationTargetPresets,
   getIntegrationServiceRegistry,
   normalizeIntegrationTargetSelection,
   runMockIntegrationBackup,
+  validateCombinedSyntheticManifest,
 } from "./service-integration-contract.mjs";
 
 const serviceUi = readFileSync(new URL("../src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx", import.meta.url), "utf8");
@@ -25,6 +28,18 @@ test("registry contains MY WEB, Record and Chat without claiming unverified conn
   assert.equal(registry.performsNetworkCalls, false);
   assert.equal(registry.performsAuthentication, false);
   assert.equal(registry.readsOtherRepositories, false);
+});
+
+test("capability matrix separates MY WEB synthetic dry-run from Record/Chat mock-only and disconnected restore", () => {
+  const matrix = getIntegrationCapabilityMatrix();
+  assert.deepEqual(matrix.services.map(({ serviceId, backup, restore }) => [serviceId, backup, restore]), [
+    ["my-web", "SYNTHETIC_CANDIDATE", "SYNTHETIC_DRY_RUN"],
+    ["record", "MOCK_ONLY", "NOT_CONNECTED"],
+    ["chat", "MOCK_ONLY", "NOT_CONNECTED"],
+  ]);
+  assert.equal(matrix.networkCalls, false);
+  assert.equal(matrix.credentialsRequested, false);
+  assert.equal(matrix.restoreApplyAllowed, false);
 });
 
 test("selection supports MY WEB only and each Record/Chat combination", async () => {
@@ -109,6 +124,60 @@ test("combined manifest binds service IDs, schema, validation, counts, sizes, re
   assert.equal(createCombinedSyntheticManifest({ status: "SUCCESS", serviceResults: [{ serviceId: "unknown", status: "SUCCESS" }] }, { groupId: "fixture-group-forged" }).valid, false);
 });
 
+test("combined manifest advertises restore review only for validated current-schema MY WEB data", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record", "chat"], providers: { "my-web": provider("my-web"), record: provider("record"), chat: provider("chat") }, requestId });
+  const built = createCombinedSyntheticManifest(result, { groupId: "fixture-group-capability" });
+  assert.equal(built.manifest.services.find((entry) => entry.serviceId === "my-web").restoreRange, "SYNTHETIC_REVIEW_ONLY");
+  assert.equal(built.manifest.services.find((entry) => entry.serviceId === "record").restoreRange, "UNAVAILABLE");
+  assert.equal(built.manifest.services.find((entry) => entry.serviceId === "chat").restoreRange, "UNAVAILABLE");
+  assert.equal(built.manifest.restoreApplyAllowed, false);
+});
+
+test("combined manifest validator rejects changed capability, totals, selection and unsupported fields", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record"], providers: { "my-web": provider("my-web"), record: provider("record") }, requestId });
+  const manifest = createCombinedSyntheticManifest(result, { groupId: "fixture-group-validation" }).manifest;
+  assert.equal(validateCombinedSyntheticManifest(manifest).valid, true);
+  assert.equal(validateCombinedSyntheticManifest({ ...manifest, services: manifest.services.map((entry) => entry.serviceId === "record" ? { ...entry, restoreRange: "SYNTHETIC_REVIEW_ONLY" } : entry) }).code, "combined-manifest-capability-mismatch");
+  assert.equal(validateCombinedSyntheticManifest({ ...manifest, services: manifest.services.map((entry) => entry.serviceId === "my-web" ? { ...entry, fileSizeBytes: -1 } : entry) }).valid, false);
+  assert.equal(validateCombinedSyntheticManifest({ ...manifest, overallStatus: "FAILED" }).code, "combined-manifest-status-mismatch");
+  assert.equal(validateCombinedSyntheticManifest({ ...manifest, services: manifest.services.map(({ serviceId, ...entry }) => entry) }).valid, false);
+  assert.equal(validateCombinedSyntheticManifest({ ...manifest, extra: "must be stripped" }).valid, true);
+});
+
+test("partial recovery preview is MY WEB-only, service-scoped, review-gated and never applies", async () => {
+  const result = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record", "chat"], providers: { "my-web": provider("my-web"), record: provider("record"), chat: provider("chat", "fail") }, requestId });
+  const manifest = createCombinedSyntheticManifest(result, { groupId: "fixture-group-recovery" }).manifest;
+  const myWebOnly = createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web"] });
+  assert.equal(myWebOnly.status, "READY_FOR_REVIEW");
+  assert.equal(myWebOnly.plan.servicePlans[0].status, "READY_FOR_REVIEW");
+  assert.equal(myWebOnly.plan.approvalRequired, true);
+  assert.equal(myWebOnly.plan.approvalStatus, "REQUIRED");
+  assert.equal(myWebOnly.plan.existingDataPolicy, "PRESERVE");
+  assert.equal(myWebOnly.plan.overwriteAllowed, false);
+  assert.equal(myWebOnly.applyAllowed, false);
+
+  const mixed = createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web", "record", "chat"] });
+  assert.equal(mixed.status, "PARTIAL");
+  assert.deepEqual(mixed.plan.servicePlans.map((entry) => entry.status), ["READY_FOR_REVIEW", "BLOCKED", "BLOCKED"]);
+  assert.equal(mixed.plan.servicePlans[1].reason, "restore-capability-not-connected");
+  assert.equal(mixed.plan.servicePlans[2].reason, "restore-capability-not-connected");
+  assert.deepEqual(mixed.plan.excludedServiceIds, []);
+  assert.equal(mixed.applyAllowed, false);
+  assert.deepEqual(createPartialRecoveryPreview(manifest, { requestedServiceIds: ["chat", "record", "my-web"] }).plan.requestedServiceIds, ["my-web", "record", "chat"]);
+});
+
+test("partial recovery preview blocks absent services, invalid manifests, duplicate requests and unsupported schemas", async () => {
+  const base = await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record"], providers: { "my-web": provider("my-web", "version-mismatch", { schemaVersion: 8 }), record: provider("record") }, requestId });
+  const manifest = createCombinedSyntheticManifest(base, { groupId: "fixture-group-recovery-blocked" }).manifest;
+  assert.equal(createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web"] }).status, "BLOCKED");
+  assert.equal(createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web"] }).plan.servicePlans[0].reason, "backup-version_mismatch");
+  const absent = createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web", "chat"] });
+  assert.equal(absent.status, "BLOCKED");
+  assert.equal(absent.plan.servicePlans[1].reason, "service-not-in-manifest");
+  assert.equal(createPartialRecoveryPreview(manifest, { requestedServiceIds: ["my-web", "my-web"] }).valid, false);
+  assert.equal(createPartialRecoveryPreview({ ...manifest, restoreApplyAllowed: true }, { requestedServiceIds: ["my-web"] }).valid, false);
+});
+
 test("invalid selection and non-mock providers are blocked before provider invocation", async () => {
   const record = provider("record");
   assert.equal((await runMockIntegrationBackup({ selectedServiceIds: ["my-web", "record", "record"], providers: { "my-web": provider("my-web"), record }, requestId })).status, "BLOCKED");
@@ -131,6 +200,9 @@ test("service integration UI stays protected and makes mock-only state explicit"
   assert.match(serviceUi, /실제 연결이나 실제 백업 성공을 뜻하지 않습니다/);
   assert.match(serviceUi, /합성 백업 대상 preset/);
   assert.match(serviceUi, /disabled=\{service.id === "my-web"\}/);
+  assert.match(serviceUi, /Mock capability matrix/);
+  assert.match(serviceUi, /부분 복구 미리보기/);
+  assert.match(serviceUi, /createPartialRecoveryPreview/);
   assert.doesNotMatch(serviceUi, /firebase\/firestore|firebase\/functions|@firebase|fetch\(|localStorage|sessionStorage|accessToken/);
 });
 

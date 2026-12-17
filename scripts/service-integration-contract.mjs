@@ -7,6 +7,12 @@ const SERVICE_IDS = new Set(SERVICE_DEFINITIONS.map((service) => service.id));
 const FIXTURE_RUN_ID = /^fixture-run-[A-Za-z0-9_-]{1,60}$/;
 const MODES = new Set(["success", "fail", "auth", "timeout", "version-mismatch", "partial"]);
 const RESULT_STATUSES = new Set(["SUCCESS", "FAILED", "AUTH_REQUIRED", "UNAVAILABLE", "VERSION_MISMATCH", "PARTIAL"]);
+const CURRENT_MY_WEB_SCHEMA_VERSION = 1;
+const CAPABILITY_MATRIX = Object.freeze([
+  Object.freeze({ serviceId: "my-web", backup: "SYNTHETIC_CANDIDATE", restore: "SYNTHETIC_DRY_RUN", auth: "NOT_REQUESTED", persistence: "FIXTURE_ONLY", limitation: "실제 서비스/데이터 연결 및 적용 복구 없음" }),
+  Object.freeze({ serviceId: "record", backup: "MOCK_ONLY", restore: "NOT_CONNECTED", auth: "NOT_CONNECTED", persistence: "FIXTURE_ONLY", limitation: "API·schema·권한 계약 미확정" }),
+  Object.freeze({ serviceId: "chat", backup: "MOCK_ONLY", restore: "NOT_CONNECTED", auth: "NOT_CONNECTED", persistence: "FIXTURE_ONLY", limitation: "API·schema·권한 계약 미확정" }),
+]);
 
 function aggregateStatus(results) {
   if (results.every((result) => result.status === "SUCCESS")) return "SUCCESS";
@@ -39,6 +45,15 @@ export function getIntegrationServiceRegistry() {
     performsNetworkCalls: false,
     performsAuthentication: false,
     readsOtherRepositories: false,
+  });
+}
+
+export function getIntegrationCapabilityMatrix() {
+  return Object.freeze({
+    services: CAPABILITY_MATRIX,
+    networkCalls: false,
+    credentialsRequested: false,
+    restoreApplyAllowed: false,
   });
 }
 
@@ -125,11 +140,13 @@ export function createCombinedSyntheticManifest(runResult, { groupId, crossServi
   const serviceEntries = normalizedResults.map((result) => Object.freeze({
     serviceId: result.serviceId,
     backupId: `fixture-${result.serviceId}-backup`,
+    status: result.status,
     schemaVersion: Number.isSafeInteger(result.schemaVersion) ? result.schemaVersion : null,
     validation: result.validation ?? result.status,
     documentCount: Number.isSafeInteger(result.documentCount) ? result.documentCount : 0,
     fileSizeBytes: Number.isSafeInteger(result.sizeBytes) ? result.sizeBytes : 0,
-    restoreRange: result.status === "SUCCESS" && result.validation === "PASS" ? "SYNTHETIC_REVIEW_ONLY" : "UNAVAILABLE",
+    restoreRange: result.serviceId === "my-web" && result.status === "SUCCESS" && result.validation === "PASS"
+      && result.schemaVersion === CURRENT_MY_WEB_SCHEMA_VERSION ? "SYNTHETIC_REVIEW_ONLY" : "UNAVAILABLE",
   }));
   const selectedIds = new Set(normalizedSelection);
   const validReferences = Array.isArray(crossServiceReferences) && crossServiceReferences.length <= 100
@@ -146,7 +163,138 @@ export function createCombinedSyntheticManifest(runResult, { groupId, crossServi
     restoreApplyAllowed: false,
     collectedExternalData: false,
   });
+  const verified = validateCombinedSyntheticManifest(manifest);
+  return verified.valid ? Object.freeze({ valid: true, code: null, manifest: verified.manifest }) : verified;
+}
+
+export function validateCombinedSyntheticManifest(input) {
+  const invalid = (code) => Object.freeze({ valid: false, code, manifest: null });
+  if (!input || typeof input !== "object" || Array.isArray(input)
+    || input.scope !== "synthetic" || !/^fixture-group-[A-Za-z0-9_-]{1,60}$/.test(input.groupId ?? "")
+    || !["SUCCESS", "PARTIAL", "FAILED"].includes(input.overallStatus)
+    || input.restoreApplyAllowed !== false || input.collectedExternalData !== false
+    || !Array.isArray(input.services) || input.services.length < 1 || input.services.length > SERVICE_DEFINITIONS.length
+    || !Array.isArray(input.crossServiceReferences) || input.crossServiceReferences.length > 100) return invalid("combined-manifest-input-invalid");
+  const ids = input.services.map((entry) => entry?.serviceId);
+  const normalizedIds = normalizeIntegrationTargetSelection(ids);
+  if (!normalizedIds || normalizedIds.some((id, index) => id !== ids[index])) return invalid("combined-manifest-service-selection-invalid");
+
+  const allowedEntryKeys = new Set(["serviceId", "backupId", "status", "schemaVersion", "validation", "documentCount", "fileSizeBytes", "restoreRange"]);
+  const results = [];
+  const safeEntries = [];
+  for (const entry of input.services) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)
+      || Object.keys(entry).some((key) => !allowedEntryKeys.has(key))
+      || entry.backupId !== `fixture-${entry.serviceId}-backup`
+      || !RESULT_STATUSES.has(entry.status)
+      || !(entry.schemaVersion === null || (Number.isSafeInteger(entry.schemaVersion) && entry.schemaVersion >= 1))
+      || !Number.isSafeInteger(entry.documentCount) || entry.documentCount < 0
+      || !Number.isSafeInteger(entry.fileSizeBytes) || entry.fileSizeBytes < 0) return invalid("combined-manifest-service-entry-invalid");
+    const raw = {
+      serviceId: entry.serviceId,
+      status: entry.status,
+      code: null,
+      ...(entry.schemaVersion === null ? {} : { schemaVersion: entry.schemaVersion }),
+      ...(entry.status === "SUCCESS" || entry.status === "PARTIAL" ? {
+        documentCount: entry.documentCount,
+        sizeBytes: entry.fileSizeBytes,
+        validation: entry.validation,
+      } : {}),
+    };
+    const normalized = normalizeProviderResult(raw, entry.serviceId);
+    if (!normalized) return invalid("combined-manifest-service-result-invalid");
+    const expectedValidation = normalized.validation ?? normalized.status;
+    const expectedRestoreRange = entry.serviceId === "my-web" && normalized.status === "SUCCESS"
+      && normalized.validation === "PASS" && normalized.schemaVersion === CURRENT_MY_WEB_SCHEMA_VERSION
+      ? "SYNTHETIC_REVIEW_ONLY" : "UNAVAILABLE";
+    if (entry.validation !== expectedValidation || entry.restoreRange !== expectedRestoreRange) return invalid("combined-manifest-capability-mismatch");
+    results.push(normalized);
+    safeEntries.push(Object.freeze({
+      serviceId: entry.serviceId,
+      backupId: entry.backupId,
+      status: normalized.status,
+      schemaVersion: Number.isSafeInteger(normalized.schemaVersion) ? normalized.schemaVersion : null,
+      validation: expectedValidation,
+      documentCount: Number.isSafeInteger(normalized.documentCount) ? normalized.documentCount : 0,
+      fileSizeBytes: Number.isSafeInteger(normalized.sizeBytes) ? normalized.sizeBytes : 0,
+      restoreRange: expectedRestoreRange,
+    }));
+  }
+  if (aggregateStatus(results) !== input.overallStatus) return invalid("combined-manifest-status-mismatch");
+  const selected = new Set(normalizedIds);
+  const safeReferences = [];
+  for (const reference of input.crossServiceReferences) {
+    if (!reference || typeof reference !== "object" || Array.isArray(reference)
+      || Object.keys(reference).some((key) => !["fromService", "toService", "referenceType"].includes(key))
+      || !selected.has(reference.fromService) || !selected.has(reference.toService)
+      || reference.fromService === reference.toService
+      || typeof reference.referenceType !== "string" || !/^[a-z][a-z0-9-]{0,39}$/.test(reference.referenceType)) return invalid("cross-service-reference-invalid");
+    safeReferences.push(Object.freeze({ fromService: reference.fromService, toService: reference.toService, referenceType: reference.referenceType }));
+  }
+  const manifest = Object.freeze({
+    scope: "synthetic",
+    groupId: input.groupId,
+    overallStatus: input.overallStatus,
+    services: Object.freeze(safeEntries),
+    crossServiceReferences: Object.freeze(safeReferences),
+    restoreApplyAllowed: false,
+    collectedExternalData: false,
+  });
   return Object.freeze({ valid: true, code: null, manifest });
+}
+
+export function createPartialRecoveryPreview(manifestInput, { requestedServiceIds } = {}) {
+  const validated = validateCombinedSyntheticManifest(manifestInput);
+  const invalid = (code) => Object.freeze({ valid: false, status: "BLOCKED", code, plan: null, applyAllowed: false });
+  if (!validated.valid) return invalid(validated.code);
+  if (!Array.isArray(requestedServiceIds) || requestedServiceIds.length < 1 || requestedServiceIds.length > SERVICE_DEFINITIONS.length
+    || new Set(requestedServiceIds).size !== requestedServiceIds.length
+    || requestedServiceIds.some((id) => !SERVICE_IDS.has(id))) return invalid("recovery-selection-invalid");
+
+  const manifest = validated.manifest;
+  const requestedSet = new Set(requestedServiceIds);
+  const normalizedRequestedServiceIds = SERVICE_DEFINITIONS.filter((service) => requestedSet.has(service.id)).map((service) => service.id);
+  const entriesByService = new Map(manifest.services.map((entry) => [entry.serviceId, entry]));
+  const servicePlans = normalizedRequestedServiceIds.map((serviceId) => {
+    const source = entriesByService.get(serviceId);
+    let status = "BLOCKED";
+    let reason = "restore-capability-not-connected";
+    if (!source) reason = "service-not-in-manifest";
+    else if (serviceId === "my-web" && source.status !== "SUCCESS") reason = `backup-${source.status.toLowerCase()}`;
+    else if (serviceId === "my-web" && source.schemaVersion !== CURRENT_MY_WEB_SCHEMA_VERSION) reason = "schema-version-not-supported";
+    else if (serviceId === "my-web" && source.validation !== "PASS") reason = "backup-validation-not-passed";
+    else if (serviceId === "my-web" && source.restoreRange !== "SYNTHETIC_REVIEW_ONLY") reason = "restore-range-unavailable";
+    else if (serviceId === "my-web") {
+      status = "READY_FOR_REVIEW";
+      reason = "synthetic-review-only";
+    }
+    return Object.freeze({
+      serviceId,
+      status,
+      reason,
+      sourceStatus: source?.status ?? "NOT_IN_MANIFEST",
+      schemaVersion: source?.schemaVersion ?? null,
+      documentCount: source?.documentCount ?? 0,
+      fileSizeBytes: source?.fileSizeBytes ?? 0,
+    });
+  });
+  const readyCount = servicePlans.filter((item) => item.status === "READY_FOR_REVIEW").length;
+  const planStatus = readyCount === servicePlans.length ? "READY_FOR_REVIEW" : readyCount > 0 ? "PARTIAL" : "BLOCKED";
+  const plan = Object.freeze({
+    scope: "synthetic",
+    groupId: manifest.groupId,
+    status: planStatus,
+    requestedServiceIds: Object.freeze(normalizedRequestedServiceIds),
+    servicePlans: Object.freeze(servicePlans),
+    excludedServiceIds: Object.freeze(manifest.services.map((entry) => entry.serviceId).filter((id) => !requestedSet.has(id))),
+    existingDataPolicy: "PRESERVE",
+    overwriteAllowed: false,
+    approvalRequired: true,
+    approvalStatus: "REQUIRED",
+    applyAllowed: false,
+    externalDataCollected: false,
+  });
+  return Object.freeze({ valid: true, status: planStatus, code: planStatus === "READY_FOR_REVIEW" ? null : "partial-recovery-review-required", plan, applyAllowed: false });
 }
 
 export function canContinueMyWebIndependently(runResult) {

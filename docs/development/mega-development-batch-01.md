@@ -1,6 +1,6 @@
 # MEGA DEVELOPMENT BATCH 01 — Master Task Registry
 
-갱신일: 2026-12-17 (Asia/Seoul)
+갱신일: 2026-12-18 (Asia/Seoul)
 
 ## 기준과 원칙
 
@@ -30,10 +30,10 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 11+ | IN_PROGRESS | 16-01~05 synthetic tools; 16-06~09 candidate UI/workflows; 16-10 memory adapter; 16-11 schedule/retention dry-run. 운영 연결/apply 미구현. | 17-01 |
-| 17 Service integration | 7 | IN_PROGRESS | 17-01 registry/mock providers/combined synthetic manifest; 17-02 fixed MY WEB rooted target presets, result validation and manifest hardening. External calls and other repo access are 0. | 17-03 |
-| 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
-| 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
+| 16 Backup/restore/ops | 11+ | CANDIDATE_IMPLEMENTED / validation gaps remain | 16-01~11 synthetic tools, protected preview UI, in-memory adapter, virtual scheduler and retention dry-run. 운영 연결/apply/실제 scheduler/삭제 미구현. 복구 경쟁·중단·rollback matrix 확대 및 manual review 잔여. | Restore validation closure |
+| 17 Service integration | 7 | IN_PROGRESS / candidate only | 17-01 registry/mock providers; 17-02 MY WEB rooted targets and manifest hardening; 17-03 capability matrix and service-scoped partial recovery review preview. External calls and other repo access are 0. | 17-04 |
+| 18 Quality/accessibility/CI | 10 | NOT_STARTED | Cross-feature gates, larger synthetic fixtures, accessibility/manual matrix, and CI workflow/cost review remain. | 18-01 |
+| 19 Integration/push | 8 | NOT_STARTED | Feature candidate integration and full-tree verification only; main/production remain prohibited. | 19-01 |
 
 ## Phase 00 진행
 
@@ -58,7 +58,9 @@
 - `16-10` 완료: checkpoint `55e6455` push. 상세는 handoff 상단의 Phase 16-10 항목을 따른다.
 - `16-11` 완료 checkpoint `16d13ab` push.
 - `17-01 COMPLETE / candidate only`: MY WEB/Record/Chat service registry, selected-only mock providers, combined manifest/ref contracts, partial/failure/auth/timeout/version mismatch and independent service isolation. `npm test` PASS(service 포함 Node suite 57/57), typecheck/build/diff PASS, focused tests 12/12. Network/auth/other-repo access 0. checkpoint `a2b958c` push 완료.
-- `17-02 COMPLETE / candidate only`: MY WEB 필수 target과 네 가지 preset을 pure contract 및 protected preview에 반영했다. Record/Chat 단독 선택은 provider 호출 전 차단하고 provider result와 manifest 상태/metadata/reference를 검증·allowlist 정규화한다. Service contract 13/13, `npm test` 58/58, typecheck/build/diff PASS, Browser Emulator 36/36 및 8 viewport overflow 검사 PASS. external/network/auth/other repo access 0. 다음 `17-03` mock capability matrix/partial recovery preview.
+- `17-02 COMPLETE / candidate only`: MY WEB 필수 target과 네 가지 preset을 pure contract 및 protected preview에 반영했다. Record/Chat 단독 선택은 provider 호출 전 차단하고 provider result와 manifest 상태/metadata/reference를 검증·allowlist 정규화한다. Service contract 13/13, `npm test` 58/58, typecheck/build/diff PASS, Browser Emulator 36/36 및 8 viewport overflow 검사 PASS. external/network/auth/other repo access 0.
+- `17-03 COMPLETE / synthetic candidate`: capability matrix에서 MY WEB의 검토용 dry-run과 Record/Chat의 미연결 restore를 구분했다. 통합 manifest를 allowlist 검증하고 서비스별 recovery preview를 MY WEB 단위로 제한하며 schema/status/manifest 실패 시 차단한다. 복구는 review-only, overwrite=false, apply=false다. Service contract 18/18, `npm test` 63/63, typecheck, isolated Vite build, Browser Emulator 36/36 통과. 8 viewport overflow 검사는 Browser suite에 포함된다. 외부 API/auth/데이터/실제 apply 0.
+- Phase 16–17의 남은 추가 기능과 게이트는 `docs/development/mega-phase-16-17-remaining-features.md`에 우선순위 및 완료 조건과 함께 정리했다. 다음은 Restore Emulator 경합·중단·부분실패/rollback 검증 공백을 닫은 뒤 `18-01` synthetic 규모·성능 기준선을 계측한다.
 ### 읽기전용 gap 조사
 
 - Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
@@ -90,4 +92,5 @@
 | 2026-12-17 | 16-11 scheduler/retention | `codex/feat-synthetic-backup-manifest` | `16d13ab` | push 완료 | scheduler/retention unit 6/6, test 45/45, typecheck/build/diff PASS; timer/file deletion 0 | 17-01 service registry |
 | 2026-12-17 | 17-01 service registry | `codex/feat-synthetic-backup-manifest` | `a2b958c` | push 완료 | service contract 12/12, test 57/57, typecheck/build/diff PASS; network/auth 0 | 17-02 mock target selector |
 | 2026-12-17 | 17-02 target selector/manifest | `codex/feat-synthetic-backup-manifest` | `0d99b2f` | push 완료 | service 13/13, root 58/58, typecheck/build/diff PASS, Browser 36/36, 8 viewport PASS; no live integration | 17-03 capability/partial recovery preview |
+| 2026-12-18 | 17-03 capability/partial recovery preview | `codex/feat-synthetic-backup-manifest` | Git refs로 확인 | feature push 승인 범위 내 체크포인트 | service 18/18, root 63/63, typecheck/build PASS, Browser 36/36, 8 viewport overflow 0; external API/auth/apply 0 | Restore validation closure, then 18-01 |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

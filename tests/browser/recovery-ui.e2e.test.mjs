@@ -471,6 +471,8 @@ test("App Next 합성 운영·백업·서비스 후보 화면의 기능과 주�
     await errors.waitFor({ state: "visible" });
     await diagnostics.waitFor({ state: "visible" });
     await services.waitFor({ state: "visible" });
+    assert.match(await services.getByRole("row", { name: /Record/ }).innerText(), /MOCK_ONLY[\s\S]*NOT_CONNECTED/);
+    assert.match(await services.getByRole("row", { name: /MY WEB/ }).innerText(), /SYNTHETIC_CANDIDATE[\s\S]*SYNTHETIC_DRY_RUN/);
 
     assert.match(await operations.innerText(), /UNKNOWN[\s\S]*NOT CONNECTED/);
     await operations.getByRole("combobox", { name: /시나리오/ }).selectOption("synthetic-degraded");
@@ -509,10 +511,33 @@ test("App Next 합성 운영·백업·서비스 후보 화면의 기능과 주�
     assert.match(await services.getByRole("row", { name: /my-web/ }).innerText(), /SUCCESS/);
     assert.match(await services.getByRole("row", { name: /record/ }).innerText(), /FAILED/);
     assert.match(await services.innerText(), /network calls: 0/);
+    await services.getByRole("button", { name: "부분 복구 미리보기" }).click();
+    const recovery = services.getByTestId("partial-recovery-preview");
+    assert.match(await recovery.innerText(), /READY_FOR_REVIEW[\s\S]*apply: 차단[\s\S]*PRESERVE/);
+    await services.getByRole("checkbox", { name: /record · UNAVAILABLE/ }).check();
+    await services.getByRole("button", { name: "부분 복구 미리보기" }).click();
+    assert.match(await recovery.innerText(), /PARTIAL[\s\S]*apply: 차단[\s\S]*restore-capability-not-connected/);
 
     for (const width of [320, 375, 390, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      const layout = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+      const layout = await page.evaluate(() => ({
+        viewport: window.innerWidth,
+        document: document.documentElement.scrollWidth,
+        containers: ["#root", ".app-next-shell", ".app-next-shell > *", ".app-next-panel.backup-preview", ".backup-preview-plan", ".backup-preview-toolbar", ".backup-preview-table-wrap", "body"]
+          .flatMap((selector) => [...document.querySelectorAll(selector)])
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return { selector: element.tagName.toLowerCase() + (typeof element.className === "string" && element.className ? `.${element.className.replaceAll(" ", ".")}` : ""), clientWidth: element.clientWidth, scrollWidth: element.scrollWidth, right: Math.round(rect.right), width: Math.round(rect.width), overflowX: getComputedStyle(element).overflowX };
+          })
+          .filter((item) => item.scrollWidth > item.clientWidth + 1 || item.right > window.innerWidth + 1)
+          .sort((a, b) => b.right - a.right)
+          .slice(0, 30),
+        offenders: [...document.querySelectorAll("body *")].map((element) => ({ element, rect: element.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.right > window.innerWidth + 1)
+          .sort((a, b) => b.rect.right - a.rect.right)
+          .slice(0, 20)
+          .map(({ element, rect }) => ({ tag: element.tagName, className: typeof element.className === "string" ? element.className : "", text: (element.innerText || "").slice(0, 80), right: Math.round(rect.right), width: Math.round(rect.width) })),
+      }));
       assert.ok(layout.document <= layout.viewport + 1, `${width}px에서 화면 전체 가로 넘침: ${JSON.stringify(layout)}`);
     }
   } finally {

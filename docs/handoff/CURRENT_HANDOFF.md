@@ -1,3 +1,15 @@
+## 2026-12-18 Phase 17-03 service capability and partial recovery preview
+
+- 작업 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `3720cec13ebaad37a0b801d2f1083ef08e514c5e`; 시작 시 local/origin feature refs가 일치했고 working tree는 17-03 source 수정 전 clean이었다. `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`이며 이번 작업에서도 변경하지 않았다.
+- `scripts/service-integration-contract.mjs`에 고정 capability matrix 및 `validateCombinedSyntheticManifest`를 추가했다. MY WEB은 current-schema `SUCCESS`/`PASS`만 `SYNTHETIC_REVIEW_ONLY`로 분류하고, Record/Chat의 mock success는 restore 범위를 제공하지 않는다. validator는 capability, 상태, 집계, target/order, manifest entry, references 및 허용 필드를 재검사하고 정규화한다.
+- `createPartialRecoveryPreview`는 선택 서비스별 상태·차단 이유를 만들며 검증된 MY WEB만 `READY_FOR_REVIEW`로 제공한다. 복구 계획은 overwrite=false, apply=false, approval-required=true 및 external-data=false다. UI에는 서비스 capability와 checkbox별 review table을 제공하고 기존 보호 관리자 Preview 안에 둔다.
+- Browser에서 320–1920px까지 내부 table/fieldset의 고유 최소 너비 때문에 발생하던 문서 가로 넘침을 재현했다. `.backup-preview-plan`을 block 및 min-width:0로 제한하고 내부 table scroll wrapper를 추가해 8개 viewport를 검증했다.
+- 검증 PASS: focused service contract 18/18, `npm test` 63/63, `npm run typecheck`, `npx vite build --outDir F:\\dev\\My-Web\\tmp\\p17-03-build-20261218`, `git diff --check` 및 Browser Firebase Emulator 전체 36/36(실패/취소/skip/todo 0). Browser 320/375/390/768/1024/1280/1440/1920px overflow 0. Browser/Emulator 로그는 `F:\\dev\\My-Web\\tmp\\p17-03-browser-full-20261218\\cli`에 유지한다. Emulator는 명령 종료 시 shutdown 확인.
+- Build에 기존 비모듈 classic script/use client 경고와 500KB 이상 App Next chunk 경고가 남는다. Firebase CLI는 네트워크 설정/MOTD 조회 불가(비치명)와 Java 25 future warning을 출력했다. 전체 Browser에서 60초 네트워크 단절 검사를 포함해 약 178초 소요됐으며 pass였다.
+- 운영 Firebase/사용자 데이터/외부 서비스/다른 프로젝트 저장소/credential/auth/복구 apply 접근은 0. Browser는 loopback demo Emulator에만 연결했고 disposable synthetic fixture를 사용했다. 모바일 실기기, 스크린리더, Chromium 외 브라우저, 실물 프린터는 `MANUAL_REQUIRED`. Phase 16 Emulator 경합/부분실패/rollback 확대 및 남은 추가 기능은 `docs/development/mega-phase-16-17-remaining-features.md` 참조.
+- 변경 파일: `scripts/service-integration-contract.mjs`, `.d.mts`, `scripts/test-service-integration-contract.mjs`, `src/app-next/AppNextSyntheticServiceIntegrationPreview.tsx`, `src/app-next/styles.css`, `tests/browser/recovery-ui.e2e.test.mjs`, `AGENTS.md`, `CHANGELOG.md`, `docs/integration.md`, `docs/development/mega-development-batch-01.md`, 잔여 목록 및 본 handoff. 체크포인트 push는 17-03 검증을 문서화한 뒤 feature branch에만 수행한다. main 통합/push 및 배포는 하지 않는다.
+- 다음 우선순위: Restore 반복·동시성·부분실패/rollback matrix 검증 공백, 제안 `17-04` 서비스 장애 격리 행렬, 이후 Phase 18-01 성능 기준선. 제안 task 분할과 Master Registry 01–15 미착수 목록은 잔여 기능 문서를 따른다.
+
 ## 2026-12-17 Phase 17-02 service target selector and manifest hardening
 
 - **상태: COMPLETE / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `a2b958cf5bdfe93f5f8f9dac8a23e6764420ea83`; feature checkpoint `0d99b2feb0c848e27b14a72cf4afa2c93c2c3bb6` push 완료. push 직후 local/origin feature refs가 일치했고 `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 그대로였다. handoff 동기화 commit 이후 최신 SHA는 Git refs에서 확인한다.
