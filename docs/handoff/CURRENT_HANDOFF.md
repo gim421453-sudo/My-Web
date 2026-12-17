@@ -1,3 +1,11 @@
+## 2026-12-17 Phase 16-10 Local/Mock backup storage adapter
+
+- **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `b919360`; Phase 16-09 checkpoint는 push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- `scripts/backup-storage-adapter.mjs`에 memory-only Local/Mock adapter를 추가했다. list/getMetadata/read/write/verify/exists/delete와 safe synthetic object name, size limit, create-if-absent, overwrite conflict protection, checksum verify를 구현했다. Multi-store write는 모든 저장소 성공 시에만 `COMPLETE_SYNTHETIC`; 일부만 성공하면 `PARTIAL_SYNTHETIC`으로 구분한다.
+- Capability matrix의 Google Drive, Cloudflare R2, Backblaze B2, Google Cloud Storage 속성은 모두 `NOT_VERIFIED`. 기본/보조 store 실패와 복구, 재저장, checksum mismatch, traversal/oversize 차단을 테스트했다. 실제 FS/Browser storage, credential, network, external write는 사용하지 않는다.
+- 파일: `scripts/backup-storage-adapter.mjs` 신규, `scripts/test-backup-storage-adapter.mjs` 신규, `package.json` 수정. 검증: `npm test` PASS (backup/preview Node suite 39/39), `npm run typecheck` PASS, adapter unit 6/6, `npx vite build --outDir "$env:TEMP\\phase16-10-storage-build"` PASS, `git diff --check` PASS. 기존 classic-script/use-client 및 >500 KB chunk warning 유지. Emulator/UI Browser E2E NOT RUN.
+- 다음: 16-11 virtual-clock scheduler/retention dry-run. 실제 예약과 삭제는 만들지 않는다.
+
 ## 2026-12-17 Phase 16-09 synthetic diagnostics workflow
 
 - **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `32d06e2`; Phase 16-08 checkpoint는 push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.

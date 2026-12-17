@@ -30,7 +30,7 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01~05 synthetic tools; 16-06 backup UI, 16-07 operations, 16-08 error center, 16-09 mock diagnostics. 운영 연결/apply 미구현. | 16-10 |
+| 16 Backup/restore/ops | 10+ | IN_PROGRESS | 16-01~05 synthetic tools; 16-06~09 candidate UI/workflows; 16-10 Local/Mock memory adapter. 운영 연결/apply 미구현. | 16-11 |
 | 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
@@ -55,6 +55,7 @@
 - `16-08 IN_PROGRESS`: synthetic error center에 11개 오류 유형, scope-safe grouping, severity/retry/admin review, local-only 상태 전환, Markdown/JSON/print report 후보를 추가했다. `npm test` PASS(backup/preview Node suite 29/29), typecheck PASS, guard 3/3, temporary Vite build PASS, diff check PASS. 운영 event 수집·외부 전송 0. Browser E2E NOT RUN. 다음 `16-09`.
 - `16-08` 완료 checkpoint는 최신 Git refs를 따른다.
 - `16-09 IN_PROGRESS`: safe synthetic DTO + mock diagnosis hypothesis, tests/risk/approval fields 및 local-only approve/reject workflow. 적용 `NOT_CONNECTED`, rollback `NOT_PERFORMED`; 외부 AI/운영 write 0. `npm test` PASS(backup/preview Node suite 33/33), typecheck PASS, guard 4/4, temporary Vite build PASS, diff check PASS. Browser E2E NOT RUN. 다음 `16-10` Local/Mock storage adapter.
+- `16-10 IN_PROGRESS`: memory-only Local/Mock storage adapter의 list/getMetadata/read/write/verify/exists/delete, size/path guard, create-if-absent/conflict safety, metadata checksum 및 multi-store result classification 구현. 외부 provider capability는 `NOT_VERIFIED`, production/network access 0. `npm test` PASS(backup/preview Node suite 39/39), typecheck/build/diff PASS, adapter unit 6/6. 다음 `16-11` virtual-clock scheduler/retention dry-run.
 ### 읽기전용 gap 조사
 
 - Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
@@ -82,4 +83,5 @@
 | 2026-12-17 | 16-07 ops dashboard | `codex/feat-synthetic-backup-manifest` | `33da44d` | push 완료 | operations guard 3/3, test 26/26, typecheck/build/diff PASS; 운영 연결 0 | 16-08 synthetic error center |
 | 2026-12-17 | 16-08 error center | `codex/feat-synthetic-backup-manifest` | pending | pending | error guard 3/3, test 29/29, typecheck/build/diff PASS; 운영 수집/전송 0 | 16-09 diagnostics/adapter candidate |
 | 2026-12-17 | 16-09 diagnostics | `codex/feat-synthetic-backup-manifest` | pending | pending | diagnostics guard 4/4, test 33/33, typecheck/build/diff PASS; 외부 AI/적용 0 | 16-10 Local/Mock adapter |
+| 2026-12-17 | 16-10 storage adapter | `codex/feat-synthetic-backup-manifest` | pending | pending | adapter unit 6/6, test 39/39, typecheck/build/diff PASS; network/disk access 0 | 16-11 scheduler/retention |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |
