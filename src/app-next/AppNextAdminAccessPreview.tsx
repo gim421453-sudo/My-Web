@@ -9,6 +9,7 @@ import {
 } from "./appNextRouteUtils";
 import { AppNextSyntheticBackupPreview } from "./AppNextSyntheticBackupPreview";
 import { AppNextSyntheticOperationsPreview } from "./AppNextSyntheticOperationsPreview";
+import { AppNextSyntheticErrorCenterPreview } from "./AppNextSyntheticErrorCenterPreview";
 
 function valueOrDash(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
@@ -69,6 +70,7 @@ export function AppNextAdminAccessPreview() {
     </section>
     <AppNextSyntheticBackupPreview />
     <AppNextSyntheticOperationsPreview />
+    <AppNextSyntheticErrorCenterPreview />
     </>
   );
 }

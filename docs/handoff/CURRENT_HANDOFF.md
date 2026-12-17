@@ -1,3 +1,11 @@
+## 2026-12-17 Phase 16-08 synthetic error center
+
+- **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `b83691f`; Phase 16-07 checkpoint는 push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 그대로.
+- 관리자 보호 preview에 11개 오류 유형, 안전 코드/시각/기능/심각도/상태/재시도/사용자 조치/관리자 확인 필드를 가진 synthetic error center를 추가했다. scope+type+feature+code가 일치할 때만 group하며 상태 filter와 local-only workflow 전환을 제공한다. 장애 후보 보고서는 Markdown/JSON/print로 생성한다.
+- 파일: `src/app-next/AppNextSyntheticErrorCenterPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `scripts/test-synthetic-error-center-preview.mjs` 신규, `package.json` 수정. 민감 본문은 fixture schema에 없고 보고서에서 배제했다. 외부 전송/운영 티켓/AI 호출 없음.
+- 검증: `npm test` PASS (backup + preview Node suite 29/29), `npm run typecheck` PASS, focused error-center guard 3/3 PASS, `npx vite build --outDir "$env:TEMP\\phase16-08-errors-build"` PASS, `git diff --check` PASS. Build의 기존 classic-script/use-client 및 >500 KB chunk warning 유지. UI Browser/Emulator E2E는 NOT RUN.
+- 운영 상태/로그 수집 0. fixture 오류는 실제 incident evidence가 아니며, 원인·최근 변경을 `NOT_VERIFIED`로 유지한다. 그룹핑은 서로 다른 합성 scope를 합치지 않는다. 다음: 16-09 synthetic diagnostics/adapter 후보.
+
 ## 2026-12-17 Phase 16-07 synthetic operations dashboard
 
 - **상태: IN_PROGRESS / candidate only.** 작업 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `6f61f2b`, Phase 16-07 feature checkpoint `33da44d` push 완료. main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.

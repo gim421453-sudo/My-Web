@@ -1,3 +1,10 @@
+## 2026-12-17 Phase 16-08 synthetic error center
+
+- 기존 관리자 보호 미리보기에 오류 종류/심각도/상태/재시도/사용자 조치/관리자 확인/시각이 포함된 synthetic error center를 추가했다. 동일 오류는 합성 scope·기능·유형·코드가 모두 같을 때만 묶으며 fixture 상태 전환 및 Markdown/JSON/인쇄 장애보고서 후보를 제공한다.
+- 로그/원본 요청·인증정보/개인정보를 수집하지 않는다. 오류 그룹 조작은 React 화면 상태만 변경하고 email, AI, 운영 티켓 전송은 없다.
+- `npm test` PASS (backup/preview Node suite 29/29), typecheck PASS, error center guard 3/3 PASS, temporary Vite build PASS, diff check PASS. UI Browser E2E는 NOT RUN; 기존 classic script/use-client 및 chunk-size warning 유지.
+- 다음: 16-09 진단/복구 adapter 후보 검토. 외부 AI/운영 오류 수집은 구현하지 않는다.
+
 ## 2026-12-17 Phase 16-07 synthetic operations dashboard
 
 - 기존 보호된 `admin-preview` route 아래 synthetic operations preview를 추가했다. 상태 공급자는 고정 fixture만 사용하며 미연결·미확인 상태와 합성 정상/저하 시나리오를 표시한다. 6개 운영 모드 후보 및 기능 상태 Registry 필터/정렬을 제공한다.
