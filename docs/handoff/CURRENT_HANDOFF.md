@@ -1,6 +1,6 @@
 ## 2026-12-17 Phase 16-07 synthetic operations dashboard
 
-- **상태: IN_PROGRESS / candidate only.** 작업 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `6f61f2b`. Phase 16-06 UI checkpoint는 원격과 동기화됐고 main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- **상태: IN_PROGRESS / candidate only.** 작업 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `6f61f2b`, Phase 16-07 feature checkpoint `33da44d` push 완료. main/origin/main `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
 - `admin-preview` 보호 경로에 합성 운영 Dashboard를 추가했다. System/Auth/Firestore/Functions/sync/backup/restore/external services 상태, 최근 오류 예시, 실제 운영 모드 미확인과 last healthy UNKNOWN을 표시한다. 상태 시나리오(미확인/합성 정상/합성 저하), 6개 운영 모드 정책 미리보기, 공지/일정/시간표/계정/Workspace/백업 기능 Registry 상태 필터·정렬을 제공한다.
 - 파일: `src/app-next/AppNextSyntheticOperationsPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `src/app-next/styles.css`, `scripts/test-synthetic-operations-preview.mjs` 신규, `package.json` 수정. 운영 connector/저장 코드 없음.
 - 검증: `npm test` PASS (backup + preview Node suite 26/26 및 기존 전체 검사), `npm run typecheck` PASS, operations preview guard 3/3 PASS, `npx vite build --outDir "$env:TEMP\\phase16-07-ops-build"` PASS, `git diff --check` PASS. 기존 classic script/use client 및 >500 KB chunk warning 유지. Browser/Emulator E2E는 NOT RUN.
