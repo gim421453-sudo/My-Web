@@ -9,6 +9,7 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
+- Added: 가상 시계 백업 스케줄·중복 실행 차단과 보호 항목을 유지하는 retention cleanup dry-run을 추가했습니다. 실제 예약과 파일 삭제는 수행하지 않습니다.
 - Added: synthetic memory-only Local/Mock backup storage adapter와 idempotent write, checksum, partial multi-store status를 추가했습니다. 외부 provider 기능은 미확정으로 남기고 네트워크/실파일 접근은 하지 않습니다.
 - Added: synthetic 진단 요청 DTO와 Mock 가설/테스트 계획, 로컬 승인 workflow를 추가했습니다. 외부 AI 호출 및 승인 없는 수정 적용은 하지 않습니다.
 - Added: synthetic 오류센터의 scope-safe 반복 오류 그룹, fixture 상태 전환, 안전한 Markdown/JSON/인쇄 장애보고서 후보를 추가했습니다. 실제 오류 수집·운영 티켓·외부 전송은 하지 않습니다.

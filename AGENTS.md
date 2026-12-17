@@ -1,9 +1,16 @@
+## 2026-12-17 Phase 16-11 virtual scheduler and retention dry-run
+
+- 가상 시계 기반 manual/daily/weekly/monthly/once/paused/emergency schedule 계산, timezone offset 변동/지연/미완료/재시작/중복 실행 차단, 동시 claim 보호를 pure candidate로 추가했다. 실제 timer/OS scheduler를 등록하지 않는다.
+- retention dry-run은 기간/count/size limit 후보를 계산하고 protected/manual retain/failed/incomplete/excluded fixture는 삭제 후보에서 보호한다. 미달 limit을 노출하며 `deleteAllowed=false`; 파일 삭제 기능은 없다.
+- `npm test` PASS (backup/preview Node suite 45/45), typecheck/build/diff PASS, scheduler/retention unit 6/6. 기존 Vite warnings 유지.
+- 다음: Phase 17 service registry/mock integration contract 검토. 연결 안 된 서비스를 CONNECTED로 표시하지 않는다.
+
 ## 2026-12-17 Phase 16-10 Local/Mock backup storage adapter
 
 - `scripts/backup-storage-adapter.mjs`에 in-memory synthetic adapter를 추가했다. list/getMetadata/read/write/verify/exists/delete, fixture object path/size 제한, create-if-absent 및 conflicting overwrite 차단, SHA-256 metadata 검증을 제공한다. disk/browser storage는 사용하지 않는다.
 - Mock `failOn` 주입과 multi-store 시나리오로 기본/보조 성공·실패, partial, idempotent 재저장, checksum mismatch, 복구 후 재검증을 검사한다. 전체 replica가 성공할 때만 `COMPLETE_SYNTHETIC`; 일부 성공은 `PARTIAL_SYNTHETIC`이다.
 - Google Drive/R2/B2/GCS capability matrix는 모두 `NOT_VERIFIED`. Credential/network/외부 업로드·삭제는 없다. `npm test` PASS (backup/preview Node suite 39/39), typecheck PASS, adapter test 6/6, temporary Vite build PASS, diff check PASS. 기존 classic-script/use-client/chunk 경고는 남는다.
-- 다음: 16-11 scheduler/retention dry-run 후보. 실제 예약과 실제 backup 삭제는 금지한다.
+- Phase 16-10 checkpoint `55e6455`는 feature branch에 push 완료. 다음 16-11 진행은 본 파일 최상단 최신 기록을 따른다.
 
 ## 2026-12-17 Phase 16-09 synthetic diagnostics workflow
 
