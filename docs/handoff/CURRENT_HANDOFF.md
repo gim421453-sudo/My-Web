@@ -1,3 +1,8 @@
+## 2026-12-17 Phase 16-05 Emulator adapter 재구성
+
+- `bee4053`에서 차단했던 호출자 주입 store 경계를 제거했다. `backup-restore-emulator-adapter.mjs`가 실제 `GCLOUD_PROJECT` 및 `FIRESTORE_EMULATOR_HOST`를 검사하고 `@firebase/rules-unit-testing`으로 demo 전용 test environment와 Rules-disabled transaction client를 직접 생성/정리한다. Restore API는 project, host, store 인자를 받지 않는다.
+- Firestore Emulator 재검증 6/6 PASS: 신규/동일 재실행, 다른 workspace 차단, 기존 데이터 보호, preflight 실패 무기록/재시도, 동시 동일 요청 3회 중 1회 생성, schema/checksum/service 검증. 전체 `npm test` 및 typecheck PASS. 현재 diff 검사는 공백 2행 수정 후 재실행 예정.
+- production/runtime 앱은 test-only scripts 모듈을 import하지 않는다. 실제 운영 복구/승인 UI/외부 저장소는 미구현. 기존 logs는 보존한다. 다음은 Phase 16-06 synthetic management UI boundary.
 ## 2026-12-17 복구 adapter 보안 감사 — 실행 차단
 
 - `8498a51`에서 재개. 보안 통합 후보 `637e763`은 현재 브랜치의 조상이다. 복구 엔진의 projectId/emulatorHost 및 transaction store가 모두 호출자 제공이므로 실제 연결을 증명하지 못한다. 이 경로를 `restore-adapter-untrusted`로 차단했고 호출자 위조 값에도 transaction이 호출되지 않는 회귀를 추가했다.

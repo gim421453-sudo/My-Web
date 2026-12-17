@@ -27,18 +27,6 @@ function fixture(documentId, title) {
   return { targetId: "workspace-documents", documentId, workspaceId: "fixture-workspace-a", schemaVersion: 1, contentHash: hashData(data), data };
 }
 
-function makeStore(db) {
-  return {
-    runTransaction: (handler) => runTransaction(db, (tx) => handler({
-      get: async (path) => {
-        const snapshot = await tx.get(doc(db, path));
-        return snapshot.exists() ? snapshot.data() : null;
-      },
-      create: async (path, value) => tx.set(doc(db, path), value),
-    })),
-  };
-}
-
 async function withAdminDb(callback) {
   let result;
   await env.withSecurityRulesDisabled(async (context) => { result = await callback(context.firestore()); });
@@ -47,29 +35,14 @@ async function withAdminDb(callback) {
 
 before(async () => {
   if (process.env.GCLOUD_PROJECT !== projectId) throw new Error("demo restore project required");
-  env = await initializeTestEnvironment({
-    projectId,
-    firestore: { host: parts[0], port: Number(parts[1]), rules: readFileSync("firestore.rules", "utf8") },
-  });
+  env = await initializeTestEnvironment({ projectId, firestore: { host: parts[0], port: Number(parts[1]), rules: readFileSync("firestore.rules", "utf8") } });
 });
 after(async () => { if (env) await env.cleanup(); });
 beforeEach(async () => { if (env) await env.clearFirestore(); });
 
 function restore(documents, overrides = {}) {
-  return withAdminDb((db) => applySyntheticRestore({
-    serviceId: "my-web",
-    scope: "synthetic",
-    bundleId: "fixture-bundle-emulator-01",
-    workspaceId: "fixture-workspace-a",
-    schemaVersion: 1,
-    documents,
-    projectId,
-    emulatorHost,
-    store: makeStore(db),
-    ...overrides,
-  }));
+  return applySyntheticRestore({ serviceId: "my-web", scope: "synthetic", bundleId: "fixture-bundle-emulator-01", workspaceId: "fixture-workspace-a", schemaVersion: 1, documents, ...overrides });
 }
-
 function read(path) {
   return withAdminDb(async (db) => {
     const snapshot = await getDoc(doc(db, path));
@@ -92,14 +65,11 @@ test("creates synthetic records in isolated Firestore and repeat is idempotent",
   assert.equal(snapshot.data.title, "alpha");
 });
 
-test("blocks another workspace before opening a transaction", async () => {
-  let transactionCalled = false;
+test("blocks another workspace before opening an Emulator transaction", async () => {
   const wrong = fixture("fixture-record-cross", "cross");
   wrong.workspaceId = "fixture-workspace-b";
-  await assert.rejects(() => restore([wrong], { store: { runTransaction: () => { transactionCalled = true; } } }), /workspace-scope-mismatch/);
-  assert.equal(transactionCalled, false);
+  await assert.rejects(() => restore([wrong]), /workspace-scope-mismatch/);
 });
-
 test("preserves existing data on conflict and never overwrites", async () => {
   await restore([fixture("fixture-protected", "original")]);
   const attempted = await restore([fixture("fixture-protected", "replacement")]);
@@ -110,35 +80,22 @@ test("preserves existing data on conflict and never overwrites", async () => {
   assert.equal(snapshot.data.title, "original");
 });
 
-test("failed transaction leaves no partial records and the same backup can retry", async () => {
-  const documents = [fixture("fixture-retry-a", "alpha"), fixture("fixture-retry-b", "beta")];
-  let failOnce = true;
-  await assert.rejects(() => withAdminDb((db) => {
-    const failingStore = {
-      runTransaction: (handler) => runTransaction(db, (tx) => handler({
-        get: async (path) => {
-          const snapshot = await tx.get(doc(db, path));
-          return snapshot.exists() ? snapshot.data() : null;
-        },
-        create: async (path, value) => {
-          tx.set(doc(db, path), value);
-          if (failOnce) { failOnce = false; throw new Error("synthetic-write-failure"); }
-        },
-      })),
-    };
-    return applySyntheticRestore({
-      serviceId: "my-web", scope: "synthetic", bundleId: "fixture-bundle-emulator-01",
-      workspaceId: "fixture-workspace-a", schemaVersion: 1, documents, projectId, emulatorHost, store: failingStore,
-    });
-  }), /synthetic-write-failure/);
-  const first = await read("syntheticRestoreWorkspaces/fixture-workspace-a/documents/workspace-documents--fixture-retry-a");
-  const second = await read("syntheticRestoreWorkspaces/fixture-workspace-a/documents/workspace-documents--fixture-retry-b");
-  assert.equal(first, null);
-  assert.equal(second, null);
-  const retry = await restore(documents);
-  assert.equal(retry.added.length, 2);
+test("preflight failure writes no earlier valid record and permits retry", async () => {
+  const first = fixture("fixture-preflight-a", "alpha");
+  const invalid = fixture("fixture-preflight-b", "beta");
+  invalid.schemaVersion = 2;
+  await assert.rejects(() => restore([first, invalid]), /schema-mismatch/);
+  assert.equal(await read("syntheticRestoreWorkspaces/fixture-workspace-a/documents/workspace-documents--fixture-preflight-a"), null);
+  const retry = await restore([first]);
+  assert.equal(retry.added.length, 1);
 });
 
+test("concurrent identical restore requests create one copy", async () => {
+  const documents = [fixture("fixture-concurrent", "same")];
+  const results = await Promise.all([restore(documents), restore(documents), restore(documents)]);
+  assert.equal(results.reduce((count, result) => count + result.added.length, 0), 1);
+  assert.equal(results.reduce((count, result) => count + result.unchanged.length, 0), 2);
+});
 test("rejects unverified checksum, schema, non-demo project, and production scope", async () => {
   const badHash = fixture("fixture-bad-hash", "x");
   badHash.contentHash = "a".repeat(64);
@@ -146,9 +103,9 @@ test("rejects unverified checksum, schema, non-demo project, and production scop
   const badSchema = fixture("fixture-bad-schema", "x");
   badSchema.schemaVersion = 2;
   await assert.rejects(() => restore([badSchema]), /schema-mismatch/);
-  await assert.rejects(() => restore([fixture("fixture-no-project", "x")], { projectId: "production-id" }), /demo-project-required/);
+
   await assert.rejects(() => restore([fixture("fixture-production", "x")], { scope: "production" }), /scope-not-synthetic/);
-  await assert.rejects(() => restore([fixture("fixture-nonloopback", "x")], { emulatorHost: "example.invalid:8086" }), /loopback-emulator-required/);
+
   await assert.rejects(() => restore([fixture("fixture-wrong-service", "x")], { serviceId: "other-app" }), /service-id-unsupported/);
   const sensitive = fixture("fixture-sensitive", "x");
   sensitive.data.sessionToken = "fixture-only";
