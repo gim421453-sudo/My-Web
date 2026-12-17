@@ -10,6 +10,7 @@ import {
 import { AppNextSyntheticBackupPreview } from "./AppNextSyntheticBackupPreview";
 import { AppNextSyntheticOperationsPreview } from "./AppNextSyntheticOperationsPreview";
 import { AppNextSyntheticErrorCenterPreview } from "./AppNextSyntheticErrorCenterPreview";
+import { AppNextSyntheticDiagnosticsPreview } from "./AppNextSyntheticDiagnosticsPreview";
 
 function valueOrDash(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
@@ -71,6 +72,7 @@ export function AppNextAdminAccessPreview() {
     <AppNextSyntheticBackupPreview />
     <AppNextSyntheticOperationsPreview />
     <AppNextSyntheticErrorCenterPreview />
+    <AppNextSyntheticDiagnosticsPreview />
     </>
   );
 }

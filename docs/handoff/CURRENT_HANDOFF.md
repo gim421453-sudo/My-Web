@@ -1,3 +1,11 @@
+## 2026-12-17 Phase 16-09 synthetic diagnostics workflow
+
+- **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `32d06e2`; Phase 16-08 checkpoint는 push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
+- 관리자 preview에 safe diagnostic DTO, Mock provider, 원인 가설/추가 확인/수정 제안/test plan/risk/user approval 결과, 10단계 approval workflow 후보를 추가했다. 승인·거절은 로컬 fixture workflow에만 기록되며 auto apply, 운영 수정, 배포가 없다.
+- 파일: `src/app-next/AppNextSyntheticDiagnosticsPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `scripts/test-synthetic-diagnostics-preview.mjs` 신규, `package.json` 수정. 외부 AI/API 호출 및 persistent DTO 저장은 없다.
+- 검증: `npm test` PASS (backup/preview Node suite 33/33), `npm run typecheck` PASS, diagnostics guard 4/4 PASS, `npx vite build --outDir "$env:TEMP\\phase16-09-diagnostics-build"` PASS, `git diff --check` PASS. 기존 classic-script/use-client 및 >500 KB chunk warning 유지. Browser/Emulator E2E NOT RUN.
+- 분석 문구는 추정 가설이며 원인으로 확정되지 않았다. 개인정보·인증 token·원본 문서는 DTO에서 제외했다. 승인 결과 후 적용 가능성은 `NOT_CONNECTED`, 롤백은 `NOT_PERFORMED`. 다음: 16-10 Local/Mock backup adapter.
+
 ## 2026-12-17 Phase 16-08 synthetic error center
 
 - **상태: IN_PROGRESS / candidate only.** 시작 branch `codex/feat-synthetic-backup-manifest`, HEAD `b83691f`; Phase 16-07 checkpoint는 push 완료. main `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 그대로.

@@ -30,7 +30,7 @@
 | 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
 | 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
 | 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
-| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01~05 synthetic tools; 16-06 backup UI, 16-07 operations, 16-08 error center preview. 운영 연결/apply 미구현. | 16-09 |
+| 16 Backup/restore/ops | 10 | IN_PROGRESS | 16-01~05 synthetic tools; 16-06 backup UI, 16-07 operations, 16-08 error center, 16-09 mock diagnostics. 운영 연결/apply 미구현. | 16-10 |
 | 17 Service integration | 7 | NOT_STARTED | No other project access/call; mock + flag OFF. | 17-01 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Existing gates retained; workflow/cost review before adding CI. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature branch integration only; main/production remain prohibited. | 19-01 |
@@ -53,6 +53,8 @@
 - `16-07 IN_PROGRESS`: 보호된 admin preview에 synthetic operations dashboard. 실제 연결 미확인 영역 `UNKNOWN`/`NOT_CONNECTED`, 운영 모드 6종은 로컬 안내 문구만 미리보기, feature registry filter/sort를 제공한다. Auth/Firestore/Functions/외부 서비스 조회 및 모드 설정은 없다. `npm test` PASS(backup/preview Node suite 26/26), typecheck PASS, guard 3/3, temporary Vite build PASS, diff check PASS. UI Browser/Emulator E2E는 NOT RUN. 다음 `16-08` synthetic error center.
 - `16-07` 완료: checkpoint `33da44d` 및 handoff push 기록은 Git refs와 상단 기록을 따른다.
 - `16-08 IN_PROGRESS`: synthetic error center에 11개 오류 유형, scope-safe grouping, severity/retry/admin review, local-only 상태 전환, Markdown/JSON/print report 후보를 추가했다. `npm test` PASS(backup/preview Node suite 29/29), typecheck PASS, guard 3/3, temporary Vite build PASS, diff check PASS. 운영 event 수집·외부 전송 0. Browser E2E NOT RUN. 다음 `16-09`.
+- `16-08` 완료 checkpoint는 최신 Git refs를 따른다.
+- `16-09 IN_PROGRESS`: safe synthetic DTO + mock diagnosis hypothesis, tests/risk/approval fields 및 local-only approve/reject workflow. 적용 `NOT_CONNECTED`, rollback `NOT_PERFORMED`; 외부 AI/운영 write 0. `npm test` PASS(backup/preview Node suite 33/33), typecheck PASS, guard 4/4, temporary Vite build PASS, diff check PASS. Browser E2E NOT RUN. 다음 `16-10` Local/Mock storage adapter.
 ### 읽기전용 gap 조사
 
 - Phase 11–15: account/login-device/workspace access preview read-only, 공지·일정·시간표 CRUD/print와 async isolation은 이미 존재. 설정 UI, Workspace management, global search/export, sync error center는 부족. 작은 후보는 Firestore/Auth 쓰기 없는 browser-only 글자 크기 설정. 후보 파일 `src/app-next/AppNextAccountReadOnly.tsx`, `appNextAccountSettingsUtils.ts`; 진단 테스트도 확인한다. Workspace write UI는 서버 계약 전 production route 연결 금지.
@@ -79,4 +81,5 @@
 | 2026-12-17 | 16-06 UI | `codex/feat-synthetic-backup-manifest` | `cd2702b` + docs | push 완료 | preview guard 4/4, test 23/23, typecheck/build/diff PASS; 운영 연결 0 | 16-07 synthetic ops dashboard |
 | 2026-12-17 | 16-07 ops dashboard | `codex/feat-synthetic-backup-manifest` | `33da44d` | push 완료 | operations guard 3/3, test 26/26, typecheck/build/diff PASS; 운영 연결 0 | 16-08 synthetic error center |
 | 2026-12-17 | 16-08 error center | `codex/feat-synthetic-backup-manifest` | pending | pending | error guard 3/3, test 29/29, typecheck/build/diff PASS; 운영 수집/전송 0 | 16-09 diagnostics/adapter candidate |
+| 2026-12-17 | 16-09 diagnostics | `codex/feat-synthetic-backup-manifest` | pending | pending | diagnostics guard 4/4, test 33/33, typecheck/build/diff PASS; 외부 AI/적용 0 | 16-10 Local/Mock adapter |
 | 2026-12-16 | 00-01~05 | `codex/mega-development-batch-01` | 문서 checkpoint 생성 후 기입 | 이후 push | worktree 생성, refs/docs 확인, Master Registry 및 인계 갱신 | 11-03 browser-only setting 후보 구현 |

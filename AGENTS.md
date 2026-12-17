@@ -1,3 +1,9 @@
+## 2026-12-17 Phase 16-09 synthetic diagnostics workflow
+
+- 보호된 preview에 개인정보/비밀값 없이 구성된 진단 DTO, 외부 호출 없는 Mock 분석, 가설/검증 원인 구분, 테스트 계획·위험도, 승인/거절 synthetic workflow를 추가했다. 승인된 후보도 적용 결과 `NOT_CONNECTED`, 롤백 `NOT_PERFORMED`이며 수정/배포 경로는 없다.
+- `npm test` PASS (backup/preview Node suite 33/33), typecheck PASS, diagnostics guard 4/4 PASS, temporary Vite build PASS, diff check PASS. 기존 Vite script/use-client/chunk 경고 유지. Browser E2E NOT RUN.
+- 다음: 16-10 Local/Mock backup storage adapter 후보. 외부 저장소 credential/전송은 구현하지 않는다.
+
 ## 2026-12-17 Phase 16-08 synthetic error center
 
 - 기존 관리자 보호 미리보기에 오류 종류/심각도/상태/재시도/사용자 조치/관리자 확인/시각이 포함된 synthetic error center를 추가했다. 동일 오류는 합성 scope·기능·유형·코드가 모두 같을 때만 묶으며 fixture 상태 전환 및 Markdown/JSON/인쇄 장애보고서 후보를 제공한다.

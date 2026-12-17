@@ -9,6 +9,7 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
+- Added: synthetic 진단 요청 DTO와 Mock 가설/테스트 계획, 로컬 승인 workflow를 추가했습니다. 외부 AI 호출 및 승인 없는 수정 적용은 하지 않습니다.
 - Added: synthetic 오류센터의 scope-safe 반복 오류 그룹, fixture 상태 전환, 안전한 Markdown/JSON/인쇄 장애보고서 후보를 추가했습니다. 실제 오류 수집·운영 티켓·외부 전송은 하지 않습니다.
 - Added: 관리자 보호 미리보기 안에 synthetic operations 상태, disconnected/unknown 표기, 운영 모드 후보 설명 및 기능 상태 Registry preview를 추가했습니다. 실제 상태 조회나 운영 모드 변경은 하지 않습니다.
 - Added: 관리자 보호 미리보기 안에 합성 백업 Dashboard, 검색/정렬/페이지, 상세·복구 계획, 처리 이력, safe JSON/CSV/인쇄 보고서를 추가했습니다. 운영 데이터 접근 및 복구 실행은 포함하지 않습니다.
