@@ -1,6 +1,6 @@
 ## 2026-12-17 Phase 16-06 synthetic backup management UI
 
-- **상태: IN_PROGRESS / candidate only.** `codex/feat-synthetic-backup-manifest`, 시작 HEAD `0c70f4a`, 기능 checkpoint `cd2702b`; handoff/registry 문서 checkpoint와 feature branch push는 남아 있다. main `2146dceb`에는 변경 없음.
+- **상태: IN_PROGRESS / candidate only.** `codex/feat-synthetic-backup-manifest`, 시작 HEAD `0c70f4a`, 기능 checkpoint `cd2702b`, 문서 checkpoint `eaf67dc`; 두 checkpoint 모두 feature branch에 push했다. 확인된 local/origin feature SHA는 `eaf67dcfc1b67fdff042397ad8df89c52b527276`; `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d` 유지.
 - 관리자 전용 기존 `admin-preview` route 안에 Dashboard, fixture 목록/검색, 서비스·상태·날짜 범위 필터, 날짜·크기 정렬, pagination/reset, 상세 집계, integrity status 5종, no-write restore plan/conflict view, mock operation history 상태·유형·날짜 필터, safe JSON/CSV/print, empty/error sample states를 추가했다. 식별자와 내부 경로는 화면/보고서에서 제외한다. CSV formula injection escape를 적용했다.
 - 파일: `src/app-next/AppNextSyntheticBackupPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `src/app-next/styles.css`, `scripts/test-synthetic-backup-preview.mjs` 신규, `package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, 본 handoff 수정.
 - 검증: `npm test` PASS (backup 포함 Node test 23/23 및 기존 전체 검사), `npm run typecheck` PASS, focused preview guard 4/4 PASS, `git diff --check` PASS, `npx vite build --outDir "$env:TEMP\\phase16-06-ui-build"` PASS. Build에는 기존 classic script/use client 경고와 >500 KB chunk 경고가 남았다. 테스트 Emulator와 Browser E2E는 이 UI 단계에서 실행하지 않았다.

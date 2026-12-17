@@ -4,7 +4,7 @@
 - 모든 표본은 합성 fixture이며 UID, 파일 경로, 문서 ID, checksum 원문은 표시/내보내기에서 제외한다. CSV 수식 입력을 escape한다. Firebase/Storage/파일 접근·운영 백업·복구 실행은 없다. 일반 사용자는 기존 `RequireAuth`/`ProtectedRoute menuKey=admin` 정책을 통과해야 한다.
 - `npm test` PASS(마지막 Node test 23/23), `npm run typecheck` PASS, `node --test scripts/test-synthetic-backup-preview.mjs` 4/4 PASS, 임시 경로 `vite build` PASS. 기존 Vite classic-script/use-client 및 큰 chunk warning은 남았다. Emulator/browser E2E는 이 UI 단계에서 실행하지 않았다.
 - 다음: 16-07 synthetic operations dashboard. 운영 status provider, server access, production restore는 구현하지 않는다. Cross-device readiness: `READY_WITH_WARNINGS`.
-- 기능 checkpoint `cd2702b` 생성 완료; handoff/registry 문서 checkpoint와 feature branch push 후 refs를 확인한다.
+- 기능 checkpoint `cd2702b`, 문서 checkpoint `eaf67dc` 모두 feature branch에 push 완료. local/origin feature SHA `eaf67dc`; `origin/main` `2146dce` 유지.
 
 ## 2026-12-17 Phase 16-05 Emulator adapter 재구성
 
