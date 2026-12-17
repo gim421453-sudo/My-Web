@@ -1,3 +1,10 @@
+## 2026-12-17 Phase 16-06 synthetic backup management preview
+
+- `codex/feat-synthetic-backup-manifest`의 기존 `admin-preview` 보호 경로 안에 합성 전용 백업 관리 UI를 추가했다. Dashboard 요약, 검색/서비스·상태·날짜·크기 필터 및 정렬/페이지, 상세 metadata, 복구 dry-run 요약과 충돌 보호, 상태/유형/날짜별 이력, JSON/CSV/인쇄 보고서를 제공한다. 빈 상태와 조회 오류는 로컬 예시 상태로 전환한다.
+- 모든 표본은 합성 fixture이며 UID, 파일 경로, 문서 ID, checksum 원문은 표시/내보내기에서 제외한다. CSV 수식 입력을 escape한다. Firebase/Storage/파일 접근·운영 백업·복구 실행은 없다. 일반 사용자는 기존 `RequireAuth`/`ProtectedRoute menuKey=admin` 정책을 통과해야 한다.
+- `npm test` PASS(마지막 Node test 23/23), `npm run typecheck` PASS, `node --test scripts/test-synthetic-backup-preview.mjs` 4/4 PASS, 임시 경로 `vite build` PASS. 기존 Vite classic-script/use-client 및 큰 chunk warning은 남았다. Emulator/browser E2E는 이 UI 단계에서 실행하지 않았다.
+- 다음: 16-07 synthetic operations dashboard. 운영 status provider, server access, production restore는 구현하지 않는다. Cross-device readiness: `READY_WITH_WARNINGS`.
+
 ## 2026-12-17 Phase 16-05 Emulator adapter 재구성
 
 - `bee4053`에서 차단했던 호출자 주입 store 경계를 제거했다. `backup-restore-emulator-adapter.mjs`가 실제 `GCLOUD_PROJECT` 및 `FIRESTORE_EMULATOR_HOST`를 검사하고 `@firebase/rules-unit-testing`으로 demo 전용 test environment와 Rules-disabled transaction client를 직접 생성/정리한다. Restore API는 project, host, store 인자를 받지 않는다.

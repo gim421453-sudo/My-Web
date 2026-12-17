@@ -7,6 +7,7 @@ import {
 import {
   appNextAdminPreviewPolicySnapshot,
 } from "./appNextRouteUtils";
+import { AppNextSyntheticBackupPreview } from "./AppNextSyntheticBackupPreview";
 
 function valueOrDash(value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
@@ -27,6 +28,7 @@ export function AppNextAdminAccessPreview() {
   );
 
   return (
+    <>
     <section className="app-next-panel">
       <div className="app-next-section-head">
         <div>
@@ -64,5 +66,7 @@ export function AppNextAdminAccessPreview() {
         or perform Firebase writes.
       </p>
     </section>
+    <AppNextSyntheticBackupPreview />
+    </>
   );
 }

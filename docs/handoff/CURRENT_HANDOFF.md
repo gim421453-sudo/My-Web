@@ -1,3 +1,12 @@
+## 2026-12-17 Phase 16-06 synthetic backup management UI
+
+- **상태: IN_PROGRESS / candidate only.** `codex/feat-synthetic-backup-manifest`, 시작 HEAD `0c70f4a`; main `2146dceb`에는 변경 없음. 현재 작업 변경은 아직 checkpoint commit/push 전이다.
+- 관리자 전용 기존 `admin-preview` route 안에 Dashboard, fixture 목록/검색, 서비스·상태·날짜 범위 필터, 날짜·크기 정렬, pagination/reset, 상세 집계, integrity status 5종, no-write restore plan/conflict view, mock operation history 상태·유형·날짜 필터, safe JSON/CSV/print, empty/error sample states를 추가했다. 식별자와 내부 경로는 화면/보고서에서 제외한다. CSV formula injection escape를 적용했다.
+- 파일: `src/app-next/AppNextSyntheticBackupPreview.tsx` 신규, `src/app-next/AppNextAdminAccessPreview.tsx`, `src/app-next/styles.css`, `scripts/test-synthetic-backup-preview.mjs` 신규, `package.json`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, 본 handoff 수정.
+- 검증: `npm test` PASS (backup 포함 Node test 23/23 및 기존 전체 검사), `npm run typecheck` PASS, focused preview guard 4/4 PASS, `git diff --check` PASS, `npx vite build --outDir "$env:TEMP\\phase16-06-ui-build"` PASS. Build에는 기존 classic script/use client 경고와 >500 KB chunk 경고가 남았다. 테스트 Emulator와 Browser E2E는 이 UI 단계에서 실행하지 않았다.
+- 모든 데이터는 코드 안의 합성 fixture다. 실제 Firebase/Storage/파일 read/write, backup CRUD, restore apply, 외부 송신은 0. checksum은 전달 metadata의 표시만 하고 실제 파일 bytes를 검증했다고 주장하지 않는다. Dashboard의 복구 검토 가능은 예시 분류이며 운영 승인/실행 권한이 아니다. 로그인 UI의 실제 브라우저 역할 경로와 보조공학 검증은 `NOT RUN`.
+- 다음 할 일: 16-07 synthetic operations dashboard task. 이후 16-08 synthetic error center, 16-09 adapter candidate, 16-10 reports 기준을 검토한다. 운영 연결은 별도 승인/보안 계약이 필요하다. Cross-device readiness: `READY_WITH_WARNINGS`.
+
 ## 2026-12-17 Phase 16-05 Emulator adapter 재구성
 
 - `bee4053`에서 차단했던 호출자 주입 store 경계를 제거했다. `backup-restore-emulator-adapter.mjs`가 실제 `GCLOUD_PROJECT` 및 `FIRESTORE_EMULATOR_HOST`를 검사하고 `@firebase/rules-unit-testing`으로 demo 전용 test environment와 Rules-disabled transaction client를 직접 생성/정리한다. Restore API는 project, host, store 인자를 받지 않는다.
