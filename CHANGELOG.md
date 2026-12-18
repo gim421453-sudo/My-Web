@@ -9,6 +9,7 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
+- Documented Phase 06 static writer boundaries across legacy flush/auth/timetable/records, App Next, Functions candidates, and emulator-only restore; runtime inventory and cutover remain incomplete.
 - Added browser-local App Next theme and font-size preferences with allowlisted storage and safe fallback. No account or workspace data is written.
 - Connected server integrity candidate tests to the Functions unit and Emulator test scripts; isolated candidate verification passed 576 unit tests and 15 Emulator scenarios.
 - Audited Master Registry Phases 01–15 against current implementation and evidence. Updated stale `NOT_STARTED` labels to `PARTIAL`, `CANDIDATE`, `BLOCKED`, or `NOT_VERIFIED`; detailed remaining features and blockers are in the development backlog.

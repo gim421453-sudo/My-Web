@@ -20,7 +20,7 @@
 | 03 Invite/Membership | 8 | PARTIAL | invite/member/account/join/profile modules와 통합 테스트 존재; retention 정책·UI/server cutover 미완료. | 03 policy matrix |
 | 04 HTTPS/auth | 6 | BLOCKED/PARTIAL | production export는 trustedBackendHealth만; business HTTP forged caller/App Check 경로 미구현. | 04 ingress candidate |
 | 05 Timetable handlers | 10 | CANDIDATE/PARTIAL | transactional row/period/school scope 후보 unit 17/17, Emulator 15/15; handler 전 범위/legacy fence 미완료, delete block 유지. | 05 handler matrix |
-| 06 Writer inventory/cutover | 7 | PARTIAL | O–X에서 direct-write blocker 일부 식별; app/admin/import/restore writer inventory 및 rollback plan 미완료. | 06 inventory |
+| 06 Writer inventory/cutover | 7 | PARTIAL | Legacy generic flush/auth bootstrap/timetable/academic records, App Next CRUD, Functions, synthetic restore static entrypoints cataloged; runtime import/admin/offline map and rollback plan missing. | 06 runtime trace |
 | 07 진단/migration tools | 7 | PARTIAL | classifier/dry-run/rehearsal/rollback modules와 Functions suite 존재; fixture/schema completeness 미검증, apply 금지. | 07 coverage |
 | 08 School scope | 8 | CANDIDATE/PARTIAL | assignment/registry/scope candidate 17/17 및 Emulator 15/15; P1.5/위임계약 전 운영 활성화 금지. | 08 contract |
 | 09 Rules transition | 8 | CANDIDATE VERIFIED / ROLLOUT BLOCKED | transition 67/67, strict 67/67, stored console-current snapshot 3/3, local 10/10, server-integrity 7/7. 154/154 candidate tests pass. Firebase CLI shutdown exit 2 is recorded separately. Active Rules 불변. | 09 rollout gates |
