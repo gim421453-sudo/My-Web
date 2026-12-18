@@ -2,6 +2,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 import {
   getAuthProviderDiagnosticsSnapshot,
@@ -26,6 +27,12 @@ import {
   providerCategoryFromIds,
   safeWarningCodes,
 } from "./appNextAccountSettingsUtils";
+import {
+  applyAppNextPreferences,
+  readAppNextPreferences,
+  writeAppNextPreferences,
+  type AppNextLocalPreferences,
+} from "./appNextLocalPreferences.mjs";
 
 type AccountReadOnlyScreen =
   | "account"
@@ -70,6 +77,8 @@ export function AppNextAccountReadOnly({
   requireWorkspaceRoleMode: string;
   onNavigate(route: "dashboard" | "devices" | "notifications" | "notices"): void;
 }) {
+  const [localPreferences, setLocalPreferences] = useState<AppNextLocalPreferences>(readAppNextPreferences);
+  const [preferenceSaveAvailable, setPreferenceSaveAvailable] = useState(true);
   const {
     phase,
     firebaseUser,
@@ -109,13 +118,26 @@ export function AppNextAccountReadOnly({
   ]);
 
   useEffect(() => {
+    applyAppNextPreferences(localPreferences);
+  }, [localPreferences]);
+
+  function updateLocalPreference<K extends keyof AppNextLocalPreferences>(
+    key: K,
+    value: AppNextLocalPreferences[K],
+  ) {
+    const next = { ...localPreferences, [key]: value };
+    setLocalPreferences(next);
+    setPreferenceSaveAvailable(writeAppNextPreferences(next));
+  }
+
+  useEffect(() => {
     const providerDiagnostics = getAuthProviderDiagnosticsSnapshot();
     const routeDiagnostics = getAppNextAuthRouteMatrixDiagnostics();
     if (screen === "settings-readonly") {
       recordAppNextSettingsReadOnlyDiagnostics({
         currentRoute,
         readOnlyMode: true,
-        settingControlCount: 0,
+        settingControlCount: 2,
         writeControlCount: 0,
         writeAttemptCount: 0,
         sensitiveValueDetected,
@@ -196,7 +218,36 @@ export function AppNextAccountReadOnly({
       <section className="app-next-panel">
         <p className="app-next-muted-label">App Next 읽기 전용 계정·설정 Pilot</p>
         <h2>설정 요약</h2>
-        <p>이 화면은 현재 적용 상태만 표시합니다. 저장, 적용, 변경 기능은 제공하지 않습니다.</p>
+        <p>테마와 글자 크기는 이 브라우저에만 저장됩니다. 계정·워크스페이스 데이터는 변경하지 않습니다.</p>
+        <div className="app-next-local-preferences" aria-label="이 브라우저의 화면 설정">
+          <label>
+            테마
+            <select
+              value={localPreferences.theme}
+              onChange={(event) => updateLocalPreference("theme", event.target.value === "dark" ? "dark" : "light")}
+            >
+              <option value="light">밝게</option>
+              <option value="dark">어둡게</option>
+            </select>
+          </label>
+          <label>
+            글자 크기
+            <select
+              value={localPreferences.fontSize}
+              onChange={(event) => {
+                const value = event.target.value;
+                updateLocalPreference("fontSize", value === "large" || value === "extra-large" ? value : "normal");
+              }}
+            >
+              <option value="normal">기본</option>
+              <option value="large">크게</option>
+              <option value="extra-large">매우 크게</option>
+            </select>
+          </label>
+        </div>
+        <p role="status" aria-live="polite">
+          {preferenceSaveAvailable ? "이 브라우저에 설정을 저장했습니다." : "브라우저 저장소를 사용할 수 없어 현재 화면에만 적용했습니다."}
+        </p>
         <dl>
           <ValueRow label="현재 인증 시스템" value="new AuthProvider" />
           <ValueRow label="RequireAuth mode" value={requireAuthMode} />
@@ -206,7 +257,7 @@ export function AppNextAccountReadOnly({
           <ValueRow label="로그인 제공자" value={providerCategory} />
           <ValueRow label="이메일 인증" value={verificationStatusLabel(emailVerified)} />
           <ValueRow label="운영 정적 앱" value="분리 유지" />
-          <ValueRow label="쓰기 컨트롤" value="0" />
+          <ValueRow label="Auth / Firestore 쓰기" value="0 / 0" />
         </dl>
         <div className="app-next-actions app-next-readonly-actions">
           <button type="button" className="secondary" onClick={() => onNavigate("dashboard")}>

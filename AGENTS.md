@@ -1,3 +1,10 @@
+## 2026-12-18 Phase 01–15 Functions candidate audit
+
+- Feature branch `codex/feat-synthetic-backup-manifest`: verified existing Phase 01–03/07 Functions baseline and Phase 05/08 timetable/school-scope candidates rather than duplicating them. Registry states are PARTIAL/CANDIDATE; business HTTP exports, direct-writer cutover, Active Rules transition, and full account/workspace/search/offline features remain open.
+- Connected `serverIntegrityCandidate.test.js` to the Functions default test script and added `test:integrity-candidate:emulator`. Isolated candidate Functions tree passed 576/576 and Emulator 15/15; baseline main passed 559/559 and 11 integration suites. Node22 was unavailable; these runs used Node24.22.1. Candidate Rules and current dependency audits were not run.
+- Demo Auth/Firestore/Functions Emulator only. No production access, Active Rules edit, migration, dependency update, deploy, or main change. Full phase-by-phase gaps are in `docs/development/mega-phase-16-17-remaining-features.md` and `docs/development/mega-development-batch-01.md`.
+- Phase 11-03: browser-local light/dark theme and three font sizes now persist in a versioned localStorage record; allowlist, storage-failure fallback, app-root apply and focused helper tests added. Root `npm test` Node suite 67/67, `npm run typecheck`, isolated Vite build PASS. Browser E2E did not complete and remains NOT_VERIFIED; no Auth/Firestore writes were added.
+
 ## 2026-12-18 Phase 16-05 Restore request integrity reinforcement
 
 - Restore `bundleId`를 workspace-scoped operation record의 canonical payload hash에 묶고, 재실행 시 완료 결과와 실제 데이터 hash를 확인한다. 같은 요청 반복/문서 순서 변경은 멱등, 같은 ID 다른 manifest·결과 누락·변조는 fail-closed, 다른 bundle의 기존 문서 덮어쓰기는 거부한다.

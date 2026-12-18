@@ -58,6 +58,10 @@ import {
   AppNextAccountReadOnly,
 } from "./AppNextAccountReadOnly";
 import {
+  applyAppNextPreferences,
+  readAppNextPreferences,
+} from "./appNextLocalPreferences.mjs";
+import {
   AppNextWorkspaceAccessPreview,
 } from "./AppNextWorkspaceAccessPreview";
 import {
@@ -429,6 +433,10 @@ export function AppNext({
 }: {
   featureSource?: ResolvedAppNextAuthFlag["source"];
 }) {
+  useEffect(() => {
+    applyAppNextPreferences(readAppNextPreferences());
+  }, []);
+
   const {
     phase,
     firebaseUser,

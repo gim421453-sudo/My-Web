@@ -1,3 +1,19 @@
+## 2026-12-18 Phase 01–15 audit and candidate test wiring
+
+- 작업 branch `codex/feat-synthetic-backup-manifest`, 기준 HEAD `88cdbb544e0b01ca6422266f9880b5f5ddae89c1`, `origin/main` `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`. 시작 상태에서 `functions/package.json`에만 test-script 변경이 있었다. main은 변경하지 않았다.
+- 기존 Phase 01–03/07 Functions modules와 Phase 05/08 integrity/school-scope candidates가 이미 존재해 새 중복 구현 대신 suite를 조사했다. `functions/package.json` 기본 unit test에 `serverIntegrityCandidate.test.js`를 추가하고 `test:integrity-candidate:emulator`를 등록했다.
+- 검증: root main baseline Functions unit 559/559 및 Demo Emulator integration 11 suites; 격리 feature candidate Functions unit 576/576 및 candidate Emulator 15/15. Node22 실행기는 없어 Node24.22.1 사용, Functions Emulator가 Node22를 요청한 warning은 기록했다. emulator는 demo 프로젝트/loopback만 사용했다.
+- Phase 01–15는 완료로 표시하지 않는다. Phase 01–03/05/07/08/11–15는 PARTIAL 또는 CANDIDATE, Phase04는 business HTTPS ingress 부재, Phase06 writer inventory/cutover 미완료, Phase09 Candidate Rules 미검증, Phase10 최신 audit 미실행으로 열린 상태다. 구체적인 남은 기능은 `docs/development/mega-phase-16-17-remaining-features.md` 표에 기록했다.
+- 미실행: Candidate Rules suites, 최신 root/Functions/Rules npm audit, Node22 native verification, business HTTP forged-caller testing. 운영 Firebase/Rules/Functions/IAM/data/deploy는 접근·변경하지 않았다. 로그는 `F:\dev\My-Web\tmp\phase01-15-functions-integration-20261218` 및 `F:\dev\My-Web\tmp\phase01-15-candidate-functions-20261218`에 보존.
+- 다음 우선순위는 11-03 로컬 설정 후보 및 Phase09/10 검증, 이어서 Phase01–08 차단·누락 기능이며 모든 구현은 candidate 경계와 각 단계 테스트를 유지한다.
+
+## 2026-12-18 Phase 11-03 browser-local preferences
+
+- App Next 설정에 밝은/어두운 테마와 기본/큰/매우 큰 글자 크기를 추가했다. `myweb:app-next:preferences:v1` key에 theme/fontSize allowlist만 저장하며 uid/email/workspace, Auth, Firestore는 저장하거나 쓰지 않는다. 앱 root mount에서 화면 속성을 적용하고 저장소가 막히면 현재 세션 화면에만 반영한다.
+- 검증 PASS: helper 4/4, root `npm test`(Node suite 67/67 및 기존 검사), typecheck, 격리 Vite build. build의 기존 classic-script, React Router `use client`, chunk size 경고는 유지.
+- Browser E2E NOT_VERIFIED: `npm run test:recovery:browser`가 Firebase CLI 전역 설정 접근 오류로 시작되지 않았다. 별도 loopback demo Auth/Firestore Emulator는 기동됐으나 focused Browser test harness가 120초 이상 무출력 상태에 있어 중단했다. 두 Emulator session은 종료했다. 로그/임시 설정 경로는 `F:\dev\My-Web\tmp\phase11-preferences-browser-20261218`이며 기존 worktree `firestore-debug.log`는 보존한다.
+- 변경은 candidate worktree에만 있다. 언어, 날짜/시간 형식, 기본 메뉴, 알림 설정, 프로필 편집은 아직 미구현이며 Phase 11은 PARTIAL이다.
+
 ## 2026-12-18 Phase 16-05 Restore request fingerprint and result integrity
 
 - `codex/feat-synthetic-backup-manifest`의 17-03 push 후 clean feature branch에서 이어 작업했다. `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 유지한다.

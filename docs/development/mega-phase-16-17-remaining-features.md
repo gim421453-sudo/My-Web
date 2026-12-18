@@ -63,27 +63,37 @@
 4. `mega-phase-16-17-expansion-report.md`에 기능 집계, 검증 범위, 성능 실측, 발견/미해결 결함, 제한, Git refs를 기록한다.
 5. 검증된 feature/integration candidate만 원격에 반영한다. main 병합/push와 운영 배포는 제외한다.
 
-## Master Registry Phase 01–15 잔여
+## Master Registry Phase 01–15 구현·검증 현황
 
-현재 Master Registry는 아래 Phase를 `NOT_STARTED`로 분류한다. 상호 의존성을 확인해 보안·권한 계약을 앞세우고, 운영 데이터 변경을 요구하는 세부 항목은 dry-run/candidate 경계를 유지한다.
+2026-12-18 확인 결과, Master Registry의 `NOT_STARTED` 표기는 이미 존재하는 구현과 맞지 않아 아래 상태로 정정한다. 이는 전체 세부 task 완료 선언이 아니다. 확인한 코드와 테스트 증거를 기준으로 기능별 상태를 구분했다.
 
-| Phase | 추가 기능 영역 | 선행 제한 |
-|---:|---|---|
-| 01 | 공통 서버 권한·actor·operation 계약 | 기존 권한 중복 조사 후 공통 contract 후보 |
-| 02 | Workspace lifecycle | 서버 endpoint/strict Rules와 legacy writer 전환 전 운영 write 금지 |
-| 03 | Invite/Membership | 역할 부여·만료·승인 contract 및 서버 검증 선행 |
-| 04 | HTTPS/Auth | demo 인증/위조 caller 경계; production export/token 별도 승인 |
-| 05 | Timetable handlers | 기존 O–X 후보 및 레거시 writer 경쟁 조사; hard delete 금지 |
-| 06 | Writer inventory/cutover | 앱·관리 도구·import/restore writer와 rollback 경로 조사 |
-| 07 | 진단/migration tools | schema validator 및 dry-run만; 실제 데이터 apply 금지 |
-| 08 | School scope | Synthetic만 가능; P1.5/위임 계약 및 승인 전 활성화 금지 |
-| 09 | Rules transition | candidate snapshot만; Active Rules 변경/배포 금지 |
-| 10 | Dependency security | 최신 audit·도달성·호환성 검토; 무단 dependency update 금지 |
-| 11 | Account/profile/settings | 기존 read-only와 browser-only display setting 공백 조사 |
-| 12 | Workspace UI | lifecycle endpoint 전 운영 write UI 연결 금지 |
-| 13 | Admin/audit | 최소 권한·redaction·서버 검증 evidence 선행 |
-| 14 | Search/export/print | 개인정보 scope, 안전한 export/print contract 선행 |
-| 15 | Sync/offline | 기존 async isolation/idempotency 유지 및 fail-closed |
+| Phase | 확인된 구현 및 검증 | 상태 / 다음 기능 | 차단 및 미검증 |
+|---:|---|---|---|
+| 01 Authority | VerifiedActor, AuthorizationContext, policy/operation/error/idempotency/audit modules. Functions unit/integration 통과. 무결성 candidate unit 17/17, Emulator 15/15 | `PARTIAL`; business endpoint와 공통 contract 연결, operation별 전체 권한행렬 | production export는 health만; business HTTP forged-caller 미검증 |
+| 02 Workspace lifecycle | workspace operations/mode/bootstrap ingress 및 Functions unit/integration | `PARTIAL`; 상태 전이 전체 행렬과 strict ingress | Active Rules/기존 direct-write 경로 잔존, 운영 전환 금지 |
+| 03 Invite/Membership | invitation/member/account/join/profile/bootstrap modules 및 Functions unit/integration | `PARTIAL`; 만료·재초대·보존정책·UI/server 전환 행렬 | email/retention 일부 미확정, direct writes 잔존 |
+| 04 HTTPS/Auth | `trustedBackendHealth`만 production export, Demo Emulator 11 suite 통과 | `BLOCKED/PARTIAL`; business callable/HTTP, App Check/요청제한 candidate | business forged-caller/export 미구현; 운영 export 금지 |
+| 05 Timetable | transactional row/period integrity 및 school scope candidate; unit 17/17, emulator 15/15 | `CANDIDATE/PARTIAL`; set lifecycle/copy/move handlers, legacy competition matrix | legacy 임의 ID writer를 전면 fence하지 않음; 교시 삭제 fail-closed |
+| 06 Writer inventory | O–X 조사에서 direct-write blocker 일부 확인 | `PARTIAL`; 앱/admin/import/restore writer 전수 inventory와 rollback plan | 전체 static/runtime inventory와 cutover 미완료 |
+| 07 진단/Migration | schema classifier, bootstrap/migration dry-run, rehearsal/journal/rollback adapter 및 Functions unit/integration | `PARTIAL`; fixture와 dry-run/rollback proof 확대 | 실제 운영 migration/apply 금지, schema 전체성 미확인 |
+| 08 School scope | assignment/registry/scope candidate; unit 17/17, emulator 15/15 | `CANDIDATE/PARTIAL`; delegation/P1.5, legacy compatibility 전체 행렬 | 승인된 운영 endpoint 없음; 실제 scope 비활성 |
+| 09 Rules transition | candidate snapshots/fixtures 존재 | `NOT VERIFIED`; snapshot 별 실행·diff·operation coverage 기록 | Active Rules 변경/배포 금지, 이번 단계 suite 미실행 |
+| 10 Dependency security | 제한 overrides 및 lockfile 갱신이 기존 candidate에 있음 | `PARTIAL`; 최신 root/Functions/Rules audit 및 Node 22 호환성 확인 | 이번 감사에서 audit 미실행; 취약점 해결/0건 주장 안 함 |
+| 11 Account/Profile/Settings | account/device/notification, read-only profile/security summary, 브라우저 전용 테마/글자크기 | `PARTIAL`; 언어·날짜/시간·메뉴·알림 설정과 사용자 소유 프로필 수정 부족 | Firebase profile write, MFA/원격 로그아웃 지원 미확인 |
+| 12 Workspace UI | access/workspace preview, context 전환·오래된 응답 격리 일부 | `PARTIAL`; 검색/상태 목록, 승인된 lifecycle endpoint 후보 | endpoint/Rules 전 실제 생성·보관 UI 연결 금지 |
+| 13 Admin/Audit | admin preview, synthetic diagnostics/error-center | `PARTIAL`; 안전한 감사 조회/필터/페이지 및 보존/권한 행렬 | server-backed source/redaction 전 실제 감사 UI 표시 금지 |
+| 14 Search/Export/Print | 공지·일정·시간표 검색/필터/인쇄 일부 | `PARTIAL`; cross-feature search, scope-filtered export 및 CSV/XLSX injection matrix | 개인정보 scope/export 권한 미완료; 범용 내보내기 금지 |
+| 15 Sync/Offline | create idempotency, async isolation/stale-response guards, synthetic error-center | `PARTIAL`; 공통 sync model과 장애/계정전환/토큰만료 harness | 다른 기기 복구/server idempotency 전체 경로 미보장, 장시간 offline 미검증 |
+
+### Phase 01–15 이번 단계 검증 증거
+
+- Root main Functions baseline: `npm test --prefix functions` 559/559; `npm run test:integration --prefix functions` Demo Emulator 11개 suite 통과. Node 22 실행기는 환경에 없어 Node 24.22.1로 실행했고 Emulator의 Node 22 요청 warning은 남았다.
+- Feature candidate `serverIntegrityCandidate.test.js` 17/17 및 Emulator integration 15/15 PASS. 후보 source는 격리 디렉터리에서 컴파일했다.
+- 누락된 test wiring을 반영한 격리 Functions tree: `npm test` 576/576 및 `npm run test:integrity-candidate:emulator` 15/15 PASS.
+- Demo Auth/Firestore/Functions Emulator와 loopback만 사용. Active Rules 불변. Candidate Rules suite, 최신 npm audit, business HTTP forged-caller, 운영 데이터/배포는 이번 검증에서 제외.
+- Phase 11-03 follow-up: App Next 테마(light/dark)와 글자 크기(normal/large/extra-large)를 versioned localStorage에 저장한다. 입력 allowlist, 읽기/쓰기 실패 fallback, browser root mount 적용을 추가했다. Auth/Firestore 쓰기는 0이다.
+- Phase 11-03 검증: helper 4/4, root `npm test` Node suite 67/67 및 기존 검사, `npm run typecheck`, isolated Vite build PASS. Browser E2E는 Firebase CLI의 사용자 전역 설정 오류 뒤 임시 demo Emulator를 별도 기동했으나 테스트 harness가 120초 이상 무출력으로 정지해 중단했다. Browser 결과는 `NOT_VERIFIED`; 로그/임시 설정은 `F:\dev\My-Web\tmp\phase11-preferences-browser-20261218`에 보존.
+- 로그는 `F:\dev\My-Web\tmp\phase01-15-functions-integration-20261218` 및 `F:\dev\My-Web\tmp\phase01-15-candidate-functions-20261218`에 보존. Functions script 변경은 테스트 연결이며 이번 수정에 manifest/lockfile 변경은 없다.
 
 ## 유지 중인 차단 항목
 

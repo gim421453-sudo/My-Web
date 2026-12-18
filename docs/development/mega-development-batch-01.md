@@ -15,25 +15,27 @@
 | Phase | 작업 수 | 상태 | 구현/검증/Blocker | 다음 Task |
 |---|---:|---|---|---|
 | 00 관리·인수 | 5 | COMPLETE | Git refs/worktree 확인, registry·handoff·AGENTS 갱신. 코드 테스트 비대상. | 01-02 / 11-03 |
-| 01 공통 Authority | 6 | NOT_STARTED | VerifiedActor/AuthorizationContext/operation/error/audit 중복 여부 조사. | 01-02 |
-| 02 Workspace lifecycle | 7 | NOT_STARTED | 서버 후보 가능; 기존 schema/operations 재사용, 운영 적용 불가. | 02-01 |
-| 03 Invite/Membership | 8 | NOT_STARTED | 기존 contracts 재사용; 대상 email·삭제/retention 미확정 부분 HOLD. | 03-01 |
-| 04 HTTPS/auth | 6 | NOT_STARTED | Demo Emulator 전용 callable/export 및 forged caller tests 가능. | 04-01 |
-| 05 Timetable handlers | 10 | NOT_STARTED | O–X row candidate 유지; extension handler 및 race 범위 조사. Hard delete 금지. | 05-01 |
-| 06 Writer inventory/cutover | 7 | NOT_STARTED | static/runtime legacy·admin·import/restore writers 및 rollback 추적 필요. | 06-01 |
-| 07 진단/migration tools | 7 | NOT_STARTED | schema/fixture validator와 dry-run부터. 실제 데이터/apply 금지. | 07-01 |
-| 08 School scope | 8 | NOT_STARTED | Synthetic 검증만 가능; 실제 scope는 P1.5/위임계약 blocker. | 08-01 |
-| 09 Rules transition | 8 | NOT_STARTED | Candidate snapshot only; Active Rules 불변. | 09-01 |
-| 10 Dependency security | 8 | NOT_STARTED | 이전 audit의 tar High 1 및 Moderate. 최신 audit 후 호환 patch만. | 10-01 |
-| 11 Account/profile/settings | 6 | NOT_STARTED | Read-only screens reuse; 안전 후보 browser-only display setting. | 11-03 |
-| 12 Workspace UI | 9 | NOT_STARTED | Lifecycle endpoint 전에는 운영 write UI 연결 금지. | 12-01 |
-| 13 Admin/audit | 7 | NOT_STARTED | 최소권한·redaction·server-backed evidence 선행. | 13-01 |
-| 14 Search/export/print | 10 | NOT_STARTED | 민감 데이터 검색·Excel은 scope/data contract 이후. | 14-01 |
-| 15 Sync/offline | 7 | NOT_STARTED | 기존 async isolation/idempotency 유지, fail-closed. | 15-01 |
+| 01 공통 Authority | 6 | PARTIAL | 공통 actor/authz/operation/idempotency/audit modules와 테스트 존재; business endpoint 적용·전체 권한 matrix 미완료. | 01 endpoint contract |
+| 02 Workspace lifecycle | 7 | PARTIAL | workspace operations/mode/bootstrap와 통합 테스트 존재; Active Rules/direct-write 전환 미완료. | 02 state matrix |
+| 03 Invite/Membership | 8 | PARTIAL | invite/member/account/join/profile modules와 통합 테스트 존재; retention 정책·UI/server cutover 미완료. | 03 policy matrix |
+| 04 HTTPS/auth | 6 | BLOCKED/PARTIAL | production export는 trustedBackendHealth만; business HTTP forged caller/App Check 경로 미구현. | 04 ingress candidate |
+| 05 Timetable handlers | 10 | CANDIDATE/PARTIAL | transactional row/period/school scope 후보 unit 17/17, Emulator 15/15; handler 전 범위/legacy fence 미완료, delete block 유지. | 05 handler matrix |
+| 06 Writer inventory/cutover | 7 | PARTIAL | O–X에서 direct-write blocker 일부 식별; app/admin/import/restore writer inventory 및 rollback plan 미완료. | 06 inventory |
+| 07 진단/migration tools | 7 | PARTIAL | classifier/dry-run/rehearsal/rollback modules와 Functions suite 존재; fixture/schema completeness 미검증, apply 금지. | 07 coverage |
+| 08 School scope | 8 | CANDIDATE/PARTIAL | assignment/registry/scope candidate 17/17 및 Emulator 15/15; P1.5/위임계약 전 운영 활성화 금지. | 08 contract |
+| 09 Rules transition | 8 | NOT_VERIFIED | candidate snapshots 존재; 이번 단계에서 suite별 결과 미확인. Active Rules 불변. | 09 candidate suites |
+| 10 Dependency security | 8 | PARTIAL | 기존 candidate overrides/lock 갱신 존재; 최신 root/Functions/Rules audit 및 Node22 검증 필요. | 10 audit |
+| 11 Account/profile/settings | 6 | PARTIAL | account/device/notification/profile summary read-only; 사용자 소유 profile/display settings 부족. | 11-03 local settings |
+| 12 Workspace UI | 9 | PARTIAL | access preview/context async isolation 존재; 목록 UX와 lifecycle endpoint 연결 미완료. | 12-01 list |
+| 13 Admin/audit | 7 | PARTIAL | admin/synthetic diagnostics previews 존재; server-backed audit query/retention matrix 미완료. | 13 audit list |
+| 14 Search/export/print | 10 | PARTIAL | 공지·일정·시간표 검색/필터/인쇄 일부; cross-feature search·scope export 미완료. | 14 search |
+| 15 Sync/offline | 7 | PARTIAL | client idempotency/async isolation 및 synthetic error-center; 공통 상태 model/장애 harness 미완료. | 15-01 sync state |
 | 16 Backup/restore/ops | 11+ | CANDIDATE_IMPLEMENTED / validation gaps remain | 16-01~11 synthetic tools, protected preview UI, in-memory adapter, virtual scheduler and retention dry-run. 운영 연결/apply/실제 scheduler/삭제 미구현. 복구 경쟁·중단·rollback matrix 확대 및 manual review 잔여. | Restore validation closure |
 | 17 Service integration | 7 | IN_PROGRESS / candidate only | 17-01 registry/mock providers; 17-02 MY WEB rooted targets and manifest hardening; 17-03 capability matrix and service-scoped partial recovery review preview. External calls and other repo access are 0. | 17-04 |
 | 18 Quality/accessibility/CI | 10 | NOT_STARTED | Cross-feature gates, larger synthetic fixtures, accessibility/manual matrix, and CI workflow/cost review remain. | 18-01 |
 | 19 Integration/push | 8 | NOT_STARTED | Feature candidate integration and full-tree verification only; main/production remain prohibited. | 19-01 |
+
+> Phase 01–15는 과거 `NOT_STARTED` 표기가 실제 코드와 달라 위와 같이 갱신했다. 이는 세부 task 전체의 완료가 아니다. 이번 검증에서 확인한 테스트 근거, 구현 범위, 차단 사유와 남은 기능은 `docs/development/mega-phase-16-17-remaining-features.md`의 Phase 01–15 표를 기준으로 한다.
 
 ## Phase 00 진행
 
@@ -49,6 +51,7 @@
 - `16-02`는 synthetic manifest allowlist/path/target/category/count/size/checksum 형식 검사와 no-apply dry-run만 수행한다. checksum content verification과 실제 source read/write는 하지 않는다.
 - `16-03`은 metadata-only verifier다. `16-04`는 fixture metadata restore plan만 반환하며 apply/overwrite를 차단한다. `16-05` synthetic restore engine은 `demo-myweb-restore-engine`, loopback 8086 Emulator에서 신규/동일 재시도/다른 workspace 차단/기존 데이터 보호/부분 실패 atomic rollback을 검증했다. backup 회귀 18/18, emulator 5/5. emulator가 종료되고 `firestore-debug.log`는 보존됐다. Java 21 실행 PASS, firebase-tools Java 25 future warning. 다음 `16-06`은 운영 생성/삭제가 없는 UI 후보 경계를 검토한다.
 - `16-05` 보강: workspace 단위 operation record가 bundle ID를 canonical payload hash에 묶고 완료 결과 data hash/backup ID를 재검증한다. 같은 요청 5회/문서 순서 변경, 다른 입력 재사용 거부, 다른 bundle 덮어쓰기 차단, 동시 경쟁·workspace 분리, 누락/변조된 완료 문서 거부를 Demo Emulator 11/11로 확인했다. 중단/서버 확인 실패/권한 변경 경합/rollback matrix는 남아 있다. 상세: 상단 최신 handoff.
+- Phase 01–15 감사(2026-12-18): baseline Functions unit 559/559 및 Demo Emulator 11 suites, isolated candidate Functions unit 576/576 및 Emulator 15/15 통과. 빠져 있던 candidate test wiring을 추가했다. Node22 runner 미설치로 Node24.22.1 실행. Candidate Rules 및 최신 dependency audit 미실행. 전체 Phase 완료가 아니며 상세 잔여는 linked gap table에 기록했다.
 - `16-06 IN_PROGRESS`: 기존 `admin-preview`의 RequireAuth/ProtectedRoute(admin) 아래에 synthetic-only UI를 추가했다. Dashboard count/error/recent, 검색, service/status/date range filter, date/size sort, pagination/reset, detail/collection/file metadata, 5-state integrity status, restore dry-run/conflict protection, filtered synthetic history, safe JSON/CSV/print, empty/error examples를 포함한다. UID/path/document ID/checksum 원문은 숨기고 export에서 제외하며 CSV formula-leading values를 escape한다. `npm test` PASS(backup/preview Node suite 23/23 포함), typecheck PASS, preview guard 4/4, temporary Vite build PASS, diff check PASS. Build의 기존 classic script/use client 및 chunk size warning은 남았다. UI Browser/Emulator E2E는 NOT RUN. 모든 값은 fixture이며 운영 접근/쓰기와 restore apply는 없다. 다음은 `16-07` synthetic operations dashboard.
 - `16-06` 완료: checkpoint `cd2702b`, handoff push는 2026-12-17 기록 참조. 상세 기능과 검증 결과는 최신 handoff에 기록했다.
 - `16-07 IN_PROGRESS`: 보호된 admin preview에 synthetic operations dashboard. 실제 연결 미확인 영역 `UNKNOWN`/`NOT_CONNECTED`, 운영 모드 6종은 로컬 안내 문구만 미리보기, feature registry filter/sort를 제공한다. Auth/Firestore/Functions/외부 서비스 조회 및 모드 설정은 없다. `npm test` PASS(backup/preview Node suite 26/26), typecheck PASS, guard 3/3, temporary Vite build PASS, diff check PASS. UI Browser/Emulator E2E는 NOT RUN. 다음 `16-08` synthetic error center.

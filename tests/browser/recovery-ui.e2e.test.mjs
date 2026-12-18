@@ -893,6 +893,32 @@ test("App Next 일정 입력·권한 오류 UI와 비활성 membership을 검증
   }
 });
 
+test("App Next 로컬 화면 설정은 브라우저에만 저장되고 새로고침 뒤 복원된다", { timeout: 120_000 }, async () => {
+  const { context, page } = await createPage();
+  try {
+    await loginAppNext(page, "teacher");
+    await page.goto(`${APP_URL}app-next.html#/settings-readonly`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "설정 요약" }).waitFor();
+    await page.getByLabel("테마").selectOption("dark");
+    await page.getByLabel("글자 크기").selectOption("large");
+    await page.waitForFunction(() => document.documentElement.dataset.appNextTheme === "dark"
+      && document.documentElement.dataset.appNextFontSize === "large");
+    const stored = await page.evaluate(() => localStorage.getItem("myweb:app-next:preferences:v1"));
+    assert.deepEqual(JSON.parse(stored), { theme: "dark", fontSize: "large" });
+    assert.equal(/@|uid|workspaceId|token/i.test(stored), false);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "설정 요약" }).waitFor();
+    assert.equal(await page.getByLabel("테마").inputValue(), "dark");
+    assert.equal(await page.getByLabel("글자 크기").inputValue(), "large");
+    await page.getByRole("button", { name: "대시보드" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.appNextTheme === "dark"
+      && document.documentElement.dataset.appNextFontSize === "large");
+    await page.getByRole("heading", { name: "메인 대시보드" }).waitFor();
+  } finally {
+    await context.close();
+  }
+});
+
 const TT_SET = "e2e-tt-main";
 const TT_PROGRAM_SET = "e2e-tt-program";
 async function timetableFixture() {
