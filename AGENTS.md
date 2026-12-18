@@ -1,3 +1,9 @@
+## 2026-12-18 Phase 16-05 Restore request integrity reinforcement
+
+- Restore `bundleId`를 workspace-scoped operation record의 canonical payload hash에 묶고, 재실행 시 완료 결과와 실제 데이터 hash를 확인한다. 같은 요청 반복/문서 순서 변경은 멱등, 같은 ID 다른 manifest·결과 누락·변조는 fail-closed, 다른 bundle의 기존 문서 덮어쓰기는 거부한다.
+- Demo Firestore Emulator 회귀 11/11 PASS. 같은 요청 5회, 동시 동일/상이한 bundle, workspace 격리, payload 충돌, 누락·변조 결과, 기존 데이터 보호, checksum/schema/project/scope 거부 포함. Root `npm test` 63/63 및 typecheck PASS.
+- 변경은 `scripts/backup-restore-engine.mjs`, `tests/firestore/backup-restore-engine.integration.mjs`. 남은 중단·네트워크 불확실성·권한 변경 경합·rollback 확장은 backlog 문서에 남겼다. 운영 Firebase/데이터, Rules, Functions, IAM, 외부 서비스는 변경하지 않았다.
+
 ## 2026-12-18 Phase 17-03 service capability and partial recovery review
 
 - `codex/feat-synthetic-backup-manifest`에서 MY WEB의 synthetic dry-run과 Record/Chat의 mock-only·미연결 상태를 분리했다. 통합 manifest는 allowlist 검증하고, service별 preview는 정상 schema의 MY WEB만 `READY_FOR_REVIEW`로 표시한다. 미선택/실패/누락/schema mismatch/잘못된 manifest는 차단한다. overwrite/apply/외부 API·auth/외부 데이터는 0.

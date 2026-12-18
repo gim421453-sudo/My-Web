@@ -1,3 +1,13 @@
+## 2026-12-18 Phase 16-05 Restore request fingerprint and result integrity
+
+- `codex/feat-synthetic-backup-manifest`의 17-03 push 후 clean feature branch에서 이어 작업했다. `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`로 유지한다.
+- 이전 Restore Engine은 각 문서의 내용 hash로 overwrite를 막았지만 `bundleId`를 manifest payload와 묶지 않았다. 재현 결과 같은 bundle ID에 다른 문서 manifest를 제출해도 추가 문서가 생성될 수 있었다. 이는 요청 단위 idempotency 결함이다.
+- `scripts/backup-restore-engine.mjs`는 transaction 안에서 workspace-scoped operation record를 조회/기록한다. 같은 bundle ID의 canonical payload hash가 다르면 `request-id-payload-mismatch`로 거부한다. 완료 요청 재생은 operation의 완료 상태, bundle ID, 각 문서의 실제 data hash를 확인한다. 결과 문서가 삭제·변조된 경우 재생성/덮어쓰지 않고 `completed-operation-result-mismatch`로 막는다. 데이터 문서와 operation record는 동일 Firestore transaction으로 저장된다.
+- 회귀는 5회 재실행과 reversed document order, 기존 기록 보호, preflight 실패 후 retry, 같은 bundle 동시 5개, 서로 다른 bundle 동일 문서 경합, 다른 workspace에서의 bundle ID 분리, 동일 ID 다른 manifest, 완료 결과 삭제/변조, checksum/schema/service/scope 거부를 포함한다.
+- 검증 PASS: `demo-myweb-restore-engine` loopback Firestore Emulator 11/11, root `npm test` 63/63, `npm run typecheck` PASS. 중간 첫 실행은 변경된 conflict reason 기대값과 기존 테스트 assertion이 달라 7/8이었고, assertion을 새 명시 계약에 맞춘 뒤 최종 11/11로 통과했다. Emulator 로그는 `F:\\dev\\My-Web\\tmp\\p16-05-restore-closure-20261218\\cli\\firestore-debug.log`에 보존, Emulator shutdown 확인. Java 25 향후 요구 warning과 비치명 MOTD 네트워크 경고 유지.
+- 운영 Firebase/사용자 데이터, external API, credentials, Rules/Functions/IAM, dependency 및 main 변경은 없다. 추가로 필요한 복구 검증은 transaction 중단/Emulator 종료 재개, 서버 확인 불확실성, membership/role 철회 경합, batch failure/rollback rehearsal이며 `docs/development/mega-phase-16-17-remaining-features.md`에 기재했다.
+- 변경 파일: `scripts/backup-restore-engine.mjs`, `tests/firestore/backup-restore-engine.integration.mjs`, `AGENTS.md`, `CHANGELOG.md`, `docs/development/mega-development-batch-01.md`, 잔여 백로그 및 본 handoff. feature checkpoint는 diff 검사 및 clean-tree 확인 뒤 feature branch에만 push한다.
+
 ## 2026-12-18 Phase 17-03 service capability and partial recovery preview
 
 - 작업 branch `codex/feat-synthetic-backup-manifest`, 시작 HEAD `3720cec13ebaad37a0b801d2f1083ef08e514c5e`; 시작 시 local/origin feature refs가 일치했고 working tree는 17-03 source 수정 전 clean이었다. `origin/main`은 `2146dceb5f67d5a9352e0965643933d7f7bf3a1d`이며 이번 작업에서도 변경하지 않았다.

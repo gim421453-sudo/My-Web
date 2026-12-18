@@ -9,6 +9,7 @@ All notable release-relevant changes to this project should be documented here.
 - demo Emulator 회귀 검증과 의존성 감사 결과를 인계 문서에 기록했습니다. 실물 인쇄와 실기기 검증은 남아 있습니다.
 
 ## Unreleased
+- Security: synthetic Restore transaction이 workspace-scoped request ID를 payload fingerprint에 결합하고 완료 결과의 data hash를 재검증합니다. 반복 요청은 멱등 처리하고 동일 ID의 다른 입력·누락/변조 결과·기존 문서 덮어쓰기는 차단합니다.
 - Added: Phase 17-03 서비스 capability matrix와 서비스별 부분 복구 검토 preview를 추가했습니다. 현재 schema의 검증된 MY WEB synthetic 결과만 검토 가능으로 표시하며 Record/Chat, 잘못된 manifest 및 미지원 schema는 차단합니다. 실제 연결·복구 적용·덮어쓰기는 없습니다.
 - Added: Phase 17-02에서 MY WEB 필수 기반의 네 가지 합성 백업 대상 preset을 제공하고, 서비스 결과·집계 상태·manifest 교차 참조를 검증 및 정규화합니다. 운영 연결, 타 프로젝트 접근, 복구 적용은 없습니다.
 - Added: MY WEB/Record/Chat의 synthetic Service Registry, 선택 서비스 전용 Mock provider, 부분 성공/실패 구분 및 통합 manifest 후보를 추가했습니다. 타 프로젝트 접근과 실제 연결은 없습니다.

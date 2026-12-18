@@ -24,6 +24,13 @@
 
 현재 Storage Adapter, scheduler, retention은 memory/virtual-clock dry-run 후보이다. 파일 저장·실제 scheduler 등록·자동 삭제는 별도 요구사항과 승인 전에는 추가하지 않는다.
 
+### 2026-12-18 완료한 복구 요청 무결성 보완
+
+- Restore transaction은 bundle request ID를 workspace 범위 operation 문서에 payload fingerprint로 묶고, 완료 상태와 결과 문서 해시를 재검증한다. 같은 요청의 5회 재실행과 문서 순서 변경은 멱등 처리하고, 같은 ID의 다른 manifest, 사라지거나 변조된 완료 결과는 차단한다.
+- 다른 bundle이 같은 기존 문서를 덮어쓰지 못하고, 서로 다른 bundle의 동시 경합도 단일 결과만 남기는지 Demo Emulator에서 확인했다.
+- 최신 Emulator 회귀 11/11 PASS. 운영/외부 접근 없이 loopback `demo-myweb-restore-engine`만 사용했다.
+- 남은 복구 gap: transaction 중단/Emulator 종료 후 재개, network/server-confirm 불확실성, membership·권한 변경 경합, batch 부분실패 주입 및 안전한 rollback matrix. 이들은 이 구현만으로 검증 완료라 하지 않는다.
+
 ## Phase 17 — 서비스 연동 후보 후속 작업
 
 | 우선순위 | 제안 Task | 잔여 기능 및 완료 조건 |

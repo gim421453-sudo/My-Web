@@ -30,6 +30,17 @@ function canonical(value, seen = new WeakSet()) {
 
 const hash = (data) => createHash("sha256").update(canonical(data), "utf8").digest("hex");
 
+function existingMatches(existing, item) {
+  try {
+    return existing?.workspaceId === item.workspaceId
+      && existing.schemaVersion === item.schemaVersion
+      && existing.contentHash === item.contentHash
+      && hash(existing.data) === item.contentHash;
+  } catch {
+    return false;
+  }
+}
+
 function validate(input) {
   const { serviceId, scope, bundleId, workspaceId, schemaVersion, documents } = input;
   if (serviceId !== "my-web") throw new Error("service-id-unsupported");
@@ -67,17 +78,39 @@ const path = (workspaceId, targetId, documentId) =>
 export async function applySyntheticRestore(input) {
   const documents = validate(input ?? {});
   const { bundleId, workspaceId } = input;
+  const orderedDocuments = [...documents].sort((left, right) => {
+    const leftKey = `${left.targetId}:${left.documentId}`;
+    const rightKey = `${right.targetId}:${right.documentId}`;
+    return leftKey < rightKey ? -1 : leftKey > rightKey ? 1 : 0;
+  });
+  const requestHash = hash({ serviceId: input.serviceId, scope: input.scope, workspaceId, schemaVersion: input.schemaVersion, documents: orderedDocuments });
   return withSyntheticRestoreTransaction(async (transaction) => {
     const added = [];
     const unchanged = [];
     const conflicts = [];
     const writes = [];
-    for (const item of documents) {
+    const operationKey = `syntheticRestoreWorkspaces/${workspaceId}/operations/${bundleId}`;
+    const priorOperation = await transaction.get(operationKey);
+    if (priorOperation) {
+      if (priorOperation.requestHash !== requestHash || priorOperation.status !== "COMPLETED") {
+        return Object.freeze({ status: "conflict", added: Object.freeze([]), unchanged: Object.freeze([]), conflicts: Object.freeze([{ reason: "request-id-payload-mismatch" }]), dataWritten: false, operationRecordWritten: false });
+      }
+      for (const item of orderedDocuments) {
+        const key = path(workspaceId, item.targetId, item.documentId);
+        const existing = await transaction.get(key);
+        if (!existingMatches(existing, item) || existing.backupId !== bundleId) {
+          return Object.freeze({ status: "conflict", added: Object.freeze([]), unchanged: Object.freeze([]), conflicts: Object.freeze([{ targetId: item.targetId, documentId: item.documentId, reason: "completed-operation-result-mismatch" }]), dataWritten: false, operationRecordWritten: false });
+        }
+        unchanged.push({ targetId: item.targetId, documentId: item.documentId });
+      }
+      return Object.freeze({ status: "restored", added: Object.freeze([]), unchanged: Object.freeze(unchanged), conflicts: Object.freeze([]), dataWritten: false, operationRecordWritten: false });
+    }
+    for (const item of orderedDocuments) {
       const key = path(workspaceId, item.targetId, item.documentId);
       const existing = await transaction.get(key);
       if (existing === null) writes.push({ key, item });
       else if (existing.workspaceId !== workspaceId) conflicts.push({ targetId: item.targetId, documentId: item.documentId, reason: "workspace-scope-mismatch" });
-      else if (existing.contentHash === item.contentHash && existing.schemaVersion === item.schemaVersion) unchanged.push({ targetId: item.targetId, documentId: item.documentId });
+      else if (existingMatches(existing, item)) unchanged.push({ targetId: item.targetId, documentId: item.documentId });
       else conflicts.push({ targetId: item.targetId, documentId: item.documentId, reason: "existing-data-protected" });
     }
     if (conflicts.length) return Object.freeze({ status: "conflict", added: Object.freeze([]), unchanged: Object.freeze(unchanged), conflicts: Object.freeze(conflicts), dataWritten: false });
@@ -85,6 +118,7 @@ export async function applySyntheticRestore(input) {
       await transaction.create(key, { workspaceId, targetId: item.targetId, documentId: item.documentId, schemaVersion: item.schemaVersion, backupId: bundleId, contentHash: item.contentHash, data: item.data });
       added.push({ targetId: item.targetId, documentId: item.documentId });
     }
-    return Object.freeze({ status: "restored", added: Object.freeze(added), unchanged: Object.freeze(unchanged), conflicts: Object.freeze([]), dataWritten: added.length > 0 });
+    await transaction.create(operationKey, { workspaceId, bundleId, requestHash, schemaVersion: input.schemaVersion, documentCount: orderedDocuments.length, status: "COMPLETED" });
+    return Object.freeze({ status: "restored", added: Object.freeze(added), unchanged: Object.freeze(unchanged), conflicts: Object.freeze([]), dataWritten: added.length > 0, operationRecordWritten: true });
   });
 }
