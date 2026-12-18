@@ -44,4 +44,3 @@ export function applyAppNextPreferences(value, root = globalThis.document?.docum
   root.dataset.appNextFontSize = normalized.fontSize;
   return true;
 }
-
