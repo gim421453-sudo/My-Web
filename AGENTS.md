@@ -2,7 +2,7 @@
 
 - Restore `bundleId`를 workspace-scoped operation record의 canonical payload hash에 묶고, 재실행 시 완료 결과와 실제 데이터 hash를 확인한다. 같은 요청 반복/문서 순서 변경은 멱등, 같은 ID 다른 manifest·결과 누락·변조는 fail-closed, 다른 bundle의 기존 문서 덮어쓰기는 거부한다.
 - Demo Firestore Emulator 회귀 11/11 PASS. 같은 요청 5회, 동시 동일/상이한 bundle, workspace 격리, payload 충돌, 누락·변조 결과, 기존 데이터 보호, checksum/schema/project/scope 거부 포함. Root `npm test` 63/63 및 typecheck PASS.
-- 변경은 `scripts/backup-restore-engine.mjs`, `tests/firestore/backup-restore-engine.integration.mjs`. 남은 중단·네트워크 불확실성·권한 변경 경합·rollback 확장은 backlog 문서에 남겼다. 운영 Firebase/데이터, Rules, Functions, IAM, 외부 서비스는 변경하지 않았다.
+- 코드 checkpoint `b3c6f68`은 feature 원격에 push했다. 변경은 `scripts/backup-restore-engine.mjs`, `tests/firestore/backup-restore-engine.integration.mjs`. 남은 중단·네트워크 불확실성·권한 변경 경합·rollback 확장은 backlog 문서에 남겼다. 운영 Firebase/데이터, Rules, Functions, IAM, 외부 서비스는 변경하지 않았다.
 
 ## 2026-12-18 Phase 17-03 service capability and partial recovery review
 
