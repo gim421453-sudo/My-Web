@@ -77,7 +77,7 @@
 | 06 Writer inventory | O–X 조사에서 direct-write blocker 일부 확인 | `PARTIAL`; 앱/admin/import/restore writer 전수 inventory와 rollback plan | 전체 static/runtime inventory와 cutover 미완료 |
 | 07 진단/Migration | schema classifier, bootstrap/migration dry-run, rehearsal/journal/rollback adapter 및 Functions unit/integration | `PARTIAL`; fixture와 dry-run/rollback proof 확대 | 실제 운영 migration/apply 금지, schema 전체성 미확인 |
 | 08 School scope | assignment/registry/scope candidate; unit 17/17, emulator 15/15 | `CANDIDATE/PARTIAL`; delegation/P1.5, legacy compatibility 전체 행렬 | 승인된 운영 endpoint 없음; 실제 scope 비활성 |
-| 09 Rules transition | candidate snapshots/fixtures 존재 | `NOT VERIFIED`; snapshot 별 실행·diff·operation coverage 기록 | Active Rules 변경/배포 금지, 이번 단계 suite 미실행 |
+| 09 Rules transition | transition 67/67, strict 67/67, stored `console-current` snapshot 3/3, local 10/10, server integrity candidate 7/7 통과 | `CANDIDATE VERIFIED / ROLLOUT BLOCKED`; 실제 Active Rules 전환·배포는 별도 승인 및 writer/API cutover 후에만 가능 | Active Rules 변경/배포 금지; Emulator CLI shutdown 단계가 오류 종료(exit 2)하나 각 Rules runner 147/147 및 integrity suite 7/7은 pass |
 | 10 Dependency security | 제한 overrides 및 lockfile 갱신이 기존 candidate에 있음 | `PARTIAL`; 최신 root/Functions/Rules audit 및 Node 22 호환성 확인 | 이번 감사에서 audit 미실행; 취약점 해결/0건 주장 안 함 |
 | 11 Account/Profile/Settings | account/device/notification, read-only profile/security summary, 브라우저 전용 테마/글자크기 | `PARTIAL`; 언어·날짜/시간·메뉴·알림 설정과 사용자 소유 프로필 수정 부족 | Firebase profile write, MFA/원격 로그아웃 지원 미확인 |
 | 12 Workspace UI | access/workspace preview, context 전환·오래된 응답 격리 일부 | `PARTIAL`; 검색/상태 목록, 승인된 lifecycle endpoint 후보 | endpoint/Rules 전 실제 생성·보관 UI 연결 금지 |
@@ -90,9 +90,11 @@
 - Root main Functions baseline: `npm test --prefix functions` 559/559; `npm run test:integration --prefix functions` Demo Emulator 11개 suite 통과. Node 22 실행기는 환경에 없어 Node 24.22.1로 실행했고 Emulator의 Node 22 요청 warning은 남았다.
 - Feature candidate `serverIntegrityCandidate.test.js` 17/17 및 Emulator integration 15/15 PASS. 후보 source는 격리 디렉터리에서 컴파일했다.
 - 누락된 test wiring을 반영한 격리 Functions tree: `npm test` 576/576 및 `npm run test:integrity-candidate:emulator` 15/15 PASS.
-- Demo Auth/Firestore/Functions Emulator와 loopback만 사용. Active Rules 불변. Candidate Rules suite, 최신 npm audit, business HTTP forged-caller, 운영 데이터/배포는 이번 검증에서 제외.
+- Demo Auth/Firestore/Functions Emulator와 loopback만 사용. Active Rules 불변. 최신 npm audit, business HTTP forged-caller, 운영 데이터/배포는 이번 검증에서 제외.
+- Phase 09 Rules: trusted transition 67/67, strict 67/67, stored `console-current` local snapshot 3/3, current local Rules 10/10; plus `server-integrity-candidate.rules.test.mjs` 7/7. All 154 tests passed across Demo Emulator profiles. Transition/strict test each cover role escalation, update paths, authority-source spoofing, workspace isolation, positive read/write behavior, and business compatibility. Emulator CLI emitted `An unexpected error has occurred` after tests and returned exit 2; runner results and process status remain separately reported. Full output is in `F:\dev\My-Web\tmp\phase09-trusted-rules-profiles-verified-20261218\run.log`; candidate Rules debug log SHA-256 `B97E19005F2FC4183E9A1C63D8BDB89BEBBD468018D245384307DC4F1CC655ED` remains under `F:\dev\My-Web\tmp\phase09-candidate-rules-20261218`.
 - Phase 11-03 follow-up: App Next 테마(light/dark)와 글자 크기(normal/large/extra-large)를 versioned localStorage에 저장한다. 입력 allowlist, 읽기/쓰기 실패 fallback, browser root mount 적용을 추가했다. Auth/Firestore 쓰기는 0이다.
 - Phase 11-03 검증: helper 4/4, root `npm test` Node suite 67/67 및 기존 검사, `npm run typecheck`, isolated Vite build PASS. Browser E2E는 Firebase CLI의 사용자 전역 설정 오류 뒤 임시 demo Emulator를 별도 기동했으나 테스트 harness가 120초 이상 무출력으로 정지해 중단했다. Browser 결과는 `NOT_VERIFIED`; 로그/임시 설정은 `F:\dev\My-Web\tmp\phase11-preferences-browser-20261218`에 보존.
+- Phase 10 audit은 root/Functions/Rules 세 범위 모두 registry DNS 오류 `ENOTFOUND`로 응답 자료를 받지 못해 `NOT_VERIFIED`; lockfile이나 dependency는 바꾸지 않았다.
 - 로그는 `F:\dev\My-Web\tmp\phase01-15-functions-integration-20261218` 및 `F:\dev\My-Web\tmp\phase01-15-candidate-functions-20261218`에 보존. Functions script 변경은 테스트 연결이며 이번 수정에 manifest/lockfile 변경은 없다.
 
 ## 유지 중인 차단 항목

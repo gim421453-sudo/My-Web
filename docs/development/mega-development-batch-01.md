@@ -23,9 +23,9 @@
 | 06 Writer inventory/cutover | 7 | PARTIAL | O–X에서 direct-write blocker 일부 식별; app/admin/import/restore writer inventory 및 rollback plan 미완료. | 06 inventory |
 | 07 진단/migration tools | 7 | PARTIAL | classifier/dry-run/rehearsal/rollback modules와 Functions suite 존재; fixture/schema completeness 미검증, apply 금지. | 07 coverage |
 | 08 School scope | 8 | CANDIDATE/PARTIAL | assignment/registry/scope candidate 17/17 및 Emulator 15/15; P1.5/위임계약 전 운영 활성화 금지. | 08 contract |
-| 09 Rules transition | 8 | NOT_VERIFIED | candidate snapshots 존재; 이번 단계에서 suite별 결과 미확인. Active Rules 불변. | 09 candidate suites |
-| 10 Dependency security | 8 | PARTIAL | 기존 candidate overrides/lock 갱신 존재; 최신 root/Functions/Rules audit 및 Node22 검증 필요. | 10 audit |
-| 11 Account/profile/settings | 6 | PARTIAL | account/device/notification/profile summary read-only; 사용자 소유 profile/display settings 부족. | 11-03 local settings |
+| 09 Rules transition | 8 | CANDIDATE VERIFIED / ROLLOUT BLOCKED | transition 67/67, strict 67/67, stored console-current snapshot 3/3, local 10/10, server-integrity 7/7. 154/154 candidate tests pass. Firebase CLI shutdown exit 2 is recorded separately. Active Rules 불변. | 09 rollout gates |
+| 10 Dependency security | 8 | NOT_VERIFIED | 기존 candidate overrides/lock 갱신은 확인; root/Functions/Rules 최신 audit이 registry DNS ENOTFOUND로 자료 없음, Node22 검증도 미실행. | 10 audit |
+| 11 Account/profile/settings | 6 | PARTIAL | account/device/notification/profile summary read-only; local theme/font-size 후보 구현, profile edit와 locale/date/menu/notification prefs 부족. | 11-02 / 11-03 remainder |
 | 12 Workspace UI | 9 | PARTIAL | access preview/context async isolation 존재; 목록 UX와 lifecycle endpoint 연결 미완료. | 12-01 list |
 | 13 Admin/audit | 7 | PARTIAL | admin/synthetic diagnostics previews 존재; server-backed audit query/retention matrix 미완료. | 13 audit list |
 | 14 Search/export/print | 10 | PARTIAL | 공지·일정·시간표 검색/필터/인쇄 일부; cross-feature search·scope export 미완료. | 14 search |
